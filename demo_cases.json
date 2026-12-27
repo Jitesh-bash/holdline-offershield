@@ -1,0 +1,33 @@
+{
+  "dataset_info": {
+    "name": "HOLDLINE Demo Presets",
+    "synthetic": true,
+    "notice": "All three preset offers below are synthetic examples created for offline demonstration and testing. Phone numbers, UPI IDs, names, and companies in scam/borderline/legit demos are fictional."
+  },
+  "presets": {
+    "scam": {
+      "id": "preset_scam",
+      "label": "Scam Offer Preset",
+      "synthetic": true,
+      "expected_verdict": "DO NOT PAY",
+      "summary": "Fake brand internship asking registration/laptop deposit via UPI with extreme urgency, lookalike domain, no interview, WhatsApp screenshot, and Aadhaar/bank request.",
+      "text": "From: hr@infosys-careers-hub.xyz\nSubject: URGENT: Direct Internship Selection - Infosys NextGen Digital\n\nCongratulations Candidate!\nYou have been directly selected without any interview or online test for the Infosys NextGen Software Intern Program (Work From Home).\n\nRole: Junior Software Intern\nStipend: Rs. 85,000/month\nDeadline: Today only - pay within 2 hours (only 4 seats remaining)\n\nTo confirm your seat immediately, pay a refundable registration and laptop security deposit of Rs. 1,499/- via UPI to demo.internhub@okaxis.\n\nAfter paying, send your payment screenshot, Aadhaar card copy, bank account number, and IFSC code on WhatsApp only: +91-90000-00001 (https://wa.me/919000000001).\nSeats are filling fast. Hurry up or your offer will be cancelled today."
+    },
+    "borderline": {
+      "id": "preset_borderline",
+      "label": "Borderline Startup Preset",
+      "synthetic": true,
+      "expected_verdict": "VERIFY FIRST",
+      "summary": "Small early-stage startup emailing from a free Gmail address with no fee, normal stipend, and interview scheduled, requiring manual verification.",
+      "text": "From: kaveri.cloud.hr@gmail.com\nSubject: Backend Developer Internship Shortlist - Kaveri Cloud Labs\n\nHello,\nThank you for applying to Kaveri Cloud Labs for the Backend Developer Intern position.\n\nStipend: Rs. 12,000/month\nDuration: 3 months (Hybrid - Bengaluru)\nOffice: 2nd Floor, 14th Main, HSR Layout Sector 2, Bengaluru - 560102\nWebsite: https://kavericloudlabs.in\n\nNo registration fee or training charge is required at any stage.\nNext Step: We would like to schedule a 30-minute technical interview with our engineering lead next week.\nPlease reply to this email by 18 January 2027 with your preferred slot.\n\nRegards,\nMeera Nair\nHR Coordinator, Kaveri Cloud Labs"
+    },
+    "legit": {
+      "id": "preset_legit",
+      "label": "Legitimate Offer Preset",
+      "synthetic": true,
+      "expected_verdict": "LOOKS SAFE",
+      "summary": "Synthetic offer format using a real resolvable corporate domain (zoho.com), completed technical interviews, realistic stipend, and zero fee.",
+      "text": "From: careers@zoho.com\nSubject: Internship Offer Letter - Software Engineering Intern | Zoho Corporation\n\nDear Student,\nFollowing your online coding test and two rounds of technical interviews with our engineering team, we are pleased to offer you an internship at Zoho Corporation.\n\nRole: Software Engineering Intern\nStipend: Rs. 25,000/month\nDuration: 6 months\nDeadline: Please sign and reply to this email by 22 January 2027.\n\nNote: No fee is charged at any stage of hiring, training, or onboarding. A company laptop will be provided free of cost during the internship.\n\nRegistered Office: Estancia IT Park, Plot No. 140 & 151, GST Road, Vallancherry, Chengalpattu - 603202\nOfficial Website: https://www.zoho.com/careers/\n\nBest regards,\nCampus Recruitment Team\nZoho Corporation"
+    }
+  }
+}

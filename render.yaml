@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: holdline-offershield
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python holdline.py --serve
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: PYTHON_VERSION
+        value: "3.11.9"

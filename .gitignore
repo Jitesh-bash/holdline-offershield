@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+outputs/
+*.log
+.env
+.env.*
+campus_fingerprints.json
+.holdline_fingerprints.json
+.DS_Store
+Thumbs.db

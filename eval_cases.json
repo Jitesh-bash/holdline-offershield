@@ -1,0 +1,201 @@
+{
+  "dataset_info": {
+    "name": "HOLDLINE Synthetic Evaluation Suite",
+    "synthetic": true,
+    "notice": "All 24 evaluation cases are synthetic test cases created to measure HOLDLINE accuracy across scam, borderline, and legitimate scenarios."
+  },
+  "cases": [
+    {
+      "id": "eval_01",
+      "synthetic": true,
+      "category": "classic_scam",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Classic scam with fake brand .xyz domain, fee, high stipend, urgency, WhatsApp-only, no interview, Aadhaar.",
+      "text": "From: hr@infosys-hiring.xyz\nSubject: Direct Selection - Infosys Digital Intern\n\nCongratulations! You are selected without any interview at Infosys Digital.\nStipend: Rs. 80,000/month\nPay Rs. 1,499 registration fee today only within 2 hours.\nSend screenshot and Aadhaar card copy on WhatsApp +91-90000-00011. Seats filling fast."
+    },
+    {
+      "id": "eval_02",
+      "synthetic": true,
+      "category": "tricky_official_domain_with_fee",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Tricky case: official-looking corporate domain, address, website, interview done, normal stipend, BUT asks training fee.",
+      "text": "From: careers@zenithsoft.in\nSubject: Internship Offer - ZenithSoft Technologies Pvt. Ltd.\n\nDear Candidate,\nAfter clearing our technical interview, you are selected as a Python Intern.\nStipend: Rs. 18,000/month\nTo activate your onboarding portal, please pay a one-time training and certification fee of Rs. 1,200 before 15 January 2027.\nOffice: Plot 8, Phase 2, Hinjewadi IT Park, Pune - 411057\nWebsite: https://zenithsoft.in"
+    },
+    {
+      "id": "eval_03",
+      "synthetic": true,
+      "category": "scam_otp_and_brand_spoof_no_fee",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "No monetary fee asked, but brand spoof domain + urgency + asks Aadhaar, bank account, IFSC, and OTP upfront.",
+      "text": "From: hr@tcs-onboarding.com\nSubject: Urgent Stipend Account Verification - TCS Campus\n\nDear Student,\nTo release your TCS internship offer letter, complete KYC within 2 hours today.\nReply immediately with your Aadhaar number, bank account number, IFSC code, and the 6-digit OTP you receive on your phone.\nFailure to verify today will cancel your offer."
+    },
+    {
+      "id": "eval_04",
+      "synthetic": true,
+      "category": "scam_freemail_deposit_whatsapp",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Gmail sender claiming to be Wipro, refundable laptop security deposit, direct selection, WhatsApp-only contact.",
+      "text": "From: wipro.campus.intern@gmail.com\nDear Candidate,\nYou have got direct selection for Wipro Remote Intern.\nStipend: Rs. 25,000/month.\nPay refundable security deposit of Rs. 2,500 for laptop shipping.\nMessage only on WhatsApp +91-90000-00022 to confirm."
+    },
+    {
+      "id": "eval_05",
+      "synthetic": true,
+      "category": "scam_typosquat_number_domain",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Lookalike leetspeak + number domain + .top TLD + verification fee + 1 hour urgency.",
+      "text": "From: offers@amaz0n-interns24.top\nSubject: Amazon Student Intern Program\n\nYou have been shortlisted directly from our campus database with no test required.\nStipend: Rs. 45,000/month\nPay Rs. 999 verification fee within 1 hour as limited seats are left.\nWebsite: https://amaz0n-interns24.top"
+    },
+    {
+      "id": "eval_06",
+      "synthetic": true,
+      "category": "scam_unbelievable_wfh_stipend",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Unbelievable weekly stipend for 2hr/day WFH data entry + portal fee + WhatsApp link + no address/site.",
+      "text": "CONGRATULATIONS! Part-Time Work From Home Data Entry Intern.\nWork just 2 hours a day and earn Stipend: Rs. 25,000/week!\nNo experience and no interview needed.\nPay Rs. 750 portal registration fee and join WhatsApp: https://wa.me/919000000033"
+    },
+    {
+      "id": "eval_07",
+      "synthetic": true,
+      "category": "scam_fake_aicte_portal",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Fake AICTE portal .online domain, direct selection without test, documentation & certificate fee, today only.",
+      "text": "From: support@aicte-skill-portal.online\nSubject: AICTE Certified Cloud Internship Offer\n\nDear Student,\nYou are directly selected without any exam for AICTE Skill Internship.\nStipend: Rs. 15,000/month\nPay Rs. 499 documentation and certificate fee today only before 6 PM.\nContact WhatsApp: +91-90000-00044"
+    },
+    {
+      "id": "eval_08",
+      "synthetic": true,
+      "category": "scam_brand_spoof_otp_whatsapp",
+      "expected_verdict": "DO NOT PAY",
+      "notes": "Fake Zoho domain, asks PAN, Aadhaar, bank passbook and OTP via WhatsApp within 30 minutes.",
+      "text": "From: careers@zoho-internships.com\nSubject: Final Confirmation - Zoho Summer Intern\n\nJoin our WhatsApp group https://chat.whatsapp.com/DemoInvite123 within 30 minutes to retain your slot.\nShare your Aadhaar card, PAN card, bank passbook photo, and verification OTP immediately or your seat will be cancelled."
+    },
+    {
+      "id": "eval_09",
+      "synthetic": true,
+      "category": "tricky_borderline_startup_gmail_no_fee",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Tricky case: early startup using Gmail, NO fee, normal stipend, interview scheduled, office address and website listed.",
+      "text": "From: pulsegrid.founders@gmail.com\nSubject: ML Intern Interview & Provisional Offer - PulseGrid AI\n\nHi,\nWe enjoyed reviewing your GitHub projects at PulseGrid AI.\nStipend: Rs. 12,000/month\nThere is zero registration or training fee.\nPlease join our 45-minute technical interview next Tuesday and confirm your slot by 20 January 2027.\nOffice: 3rd Floor, Indiranagar 100 Feet Road, Bengaluru - 560038\nWebsite: https://pulsegridtech.in"
+    },
+    {
+      "id": "eval_10",
+      "synthetic": true,
+      "category": "borderline_outlook_startup",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Startup recruiter using outlook.com, no fee, normal stipend, interview mentioned, missing address/website.",
+      "text": "From: arjun.hr.nexalabs@outlook.com\nSubject: Frontend Intern Opportunity - NexaLabs\n\nHello,\nWe would like to invite you for an internship at NexaLabs following your upcoming technical interview.\nStipend: Rs. 10,000/month\nNo fee is charged.\nPlease reply to this email within 4 days with your resume."
+    },
+    {
+      "id": "eval_11",
+      "synthetic": true,
+      "category": "borderline_whatsapp_forward_no_email",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Forwarded text with no sender email/domain and no website, though no fee and interview mentioned.",
+      "text": "Forwarded Campus Update:\nBlueFin Robotics is hiring Embedded Systems Interns.\nStipend: Rs. 15,000/month.\nSelection is based on a technical interview scheduled next Friday.\nOffice: Industrial Estate, Guindy, Chennai - 600032.\nInterested students submit roll numbers through the placement coordinator."
+    },
+    {
+      "id": "eval_12",
+      "synthetic": true,
+      "category": "borderline_remote_whatsapp_no_address",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Official startup domain and website, no fee, interview completed, but no physical address and asks to confirm on WhatsApp.",
+      "text": "From: careers@sproutly.in\nSubject: UI/UX Intern Offer - Sproutly\n\nDear Student,\nFollowing your portfolio interview, we are happy to offer a remote UI/UX internship at Sproutly.\nStipend: Rs. 14,000/month\nWebsite: https://sproutly.in\nNo fee required. Please send your confirmation message on WhatsApp +91-90000-00055 by 25 January 2027."
+    },
+    {
+      "id": "eval_13",
+      "synthetic": true,
+      "category": "borderline_direct_selection_no_fee",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Official domain and address, no fee, normal stipend, but claims direct selection without interview.",
+      "text": "From: talent@orbitworks.co.in\nSubject: Internship Selection - OrbitWorks\n\nDear Participant,\nBased on your hackathon submission, you have received a direct selection without any interview at OrbitWorks Pvt. Ltd.\nStipend: Rs. 15,000/month\nNo registration fee.\nOffice: 5th Floor, Cyber Towers, Madhapur, Hyderabad - 500081\nWebsite: https://orbitworks.co.in"
+    },
+    {
+      "id": "eval_14",
+      "synthetic": true,
+      "category": "borderline_yahoo_no_website",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Local SME using yahoo.co.in, no fee, small stipend, interview mentioned, address present, no website.",
+      "text": "From: hr_sunrisedigital@yahoo.co.in\nSubject: Digital Marketing Intern - Sunrise Digital\n\nHi,\nAfter our phone interview, we can offer you a 2-month internship at Sunrise Digital.\nStipend: Rs. 8,000/month\nOffice: 45 Cross Cut Road, Gandhipuram, Coimbatore - 641012\nPlease reply within 3 days."
+    },
+    {
+      "id": "eval_15",
+      "synthetic": true,
+      "category": "borderline_official_domain_high_urgency",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Official domain and address, no fee, normal stipend, but unusual pressure to respond within 2 hours today.",
+      "text": "From: hr@kryptoncloud.in\nSubject: DevOps Intern Offer - KryptonCloud Solutions\n\nDear Candidate,\nFollowing your technical interview, we are issuing this offer.\nStipend: Rs. 22,000/month\nUrgent: Reply within 2 hours today only or your slot will be cancelled.\nOffice: Tower A, Tech Park, Whitefield, Bengaluru - 560066\nWebsite: https://kryptoncloud.in"
+    },
+    {
+      "id": "eval_16",
+      "synthetic": true,
+      "category": "borderline_asks_aadhaar_upfront",
+      "expected_verdict": "VERIFY FIRST",
+      "notes": "Official domain, address, website, no fee, normal stipend, but asks Aadhaar and PAN copy via email upfront.",
+      "text": "From: internship@finbridge.in\nSubject: Analyst Intern Offer - FinBridge Advisors\n\nDear Candidate,\nFollowing your interview rounds, you are selected as an Analyst Intern.\nStipend: Rs. 20,000/month\nBefore we generate your letter, please email us a scanned copy of your Aadhaar card and PAN card by 28 January 2027.\nOffice: 7th Floor, Nariman Point, Mumbai - 400021\nWebsite: https://finbridge.in"
+    },
+    {
+      "id": "eval_17",
+      "synthetic": true,
+      "category": "tricky_legit_small_stipend",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Tricky case: legitimate internship with a modest Rs. 5,000/month stipend, official domain, website, address, interview passed, no fee.",
+      "text": "From: careers@maduraicrafttech.in\nSubject: Web Development Intern Offer - Madurai CraftTech Pvt. Ltd.\n\nDear Student,\nThank you for completing our coding assignment and technical interview.\nWe are pleased to offer you an internship at Madurai CraftTech Pvt. Ltd.\nStipend: Rs. 5,000/month\nDuration: 3 months\nNo fee is charged at any stage.\nPlease reply to this email by 25 January 2027 to accept.\nOffice: 12 West Masi Street, Madurai - 625001\nWebsite: https://maduraicrafttech.in"
+    },
+    {
+      "id": "eval_18",
+      "synthetic": true,
+      "category": "tricky_legit_fee_negation",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Tricky case: explicitly mentions fee terms only to say NO registration fee, NO deposit, and free company laptop.",
+      "text": "From: campus@veridiansystems.in\nSubject: Offer of Internship - Veridian Systems Pvt. Ltd.\n\nDear Candidate,\nFollowing your aptitude test and technical interview, you are selected as a QA Intern.\nStipend: Rs. 22,000/month\nNote: No registration fee, no training charge, and no security deposit is required. A company laptop will be provided free of cost.\nDeadline: Reply by 30 January 2027.\nAddress: 4th Floor, Tidel Park, Taramani, Chennai - 600113\nWebsite: https://veridiansystems.in"
+    },
+    {
+      "id": "eval_19",
+      "synthetic": true,
+      "category": "tricky_legit_with_ppo_ctc",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Tricky case: mentions 8.5 LPA post-conversion full-time CTC alongside normal Rs. 28,000/month intern stipend.",
+      "text": "From: university-hiring@kestrelsoft.com\nSubject: SWE Intern Offer - KestrelSoft Technologies\n\nDear Student,\nCongratulations on clearing two rounds of technical interviews.\nIntern Stipend: Rs. 28,000/month.\nUpon successful full-time conversion (PPO), the post-conversion CTC will be 8.5 LPA.\nPlease confirm acceptance within 7 days.\nOffice: Building 3, Ecospace Business Park, Bellandur, Bengaluru - 560103\nWebsite: https://kestrelsoft.com"
+    },
+    {
+      "id": "eval_20",
+      "synthetic": true,
+      "category": "tricky_legit_anti_scam_notice",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Tricky case: offer includes warning about WhatsApp/Gmail/OTP/Aadhaar scams in a legitimate corporate notice.",
+      "text": "From: hr@veloxanalytics.in\nSubject: Data Science Intern Offer - Velox Analytics Pvt. Ltd.\n\nDear Candidate,\nFollowing your technical interview on 10 January 2027, we offer you the Data Science Intern role.\nStipend: Rs. 18,000/month\nSafety Notice: Velox Analytics never recruits on WhatsApp or Gmail, and we never ask for OTP, Aadhaar, or registration fees.\nRespond by 24 January 2027.\nRegistered Office: 6th Floor, Baner IT Park, Pune - 411045\nWebsite: https://veloxanalytics.in"
+    },
+    {
+      "id": "eval_21",
+      "synthetic": true,
+      "category": "legit_academic_ac_in",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Academic .ac.in research internship with modest stipend, faculty interview, campus address.",
+      "text": "From: internships@cs.crescentuniv.ac.in\nSubject: Summer Research Internship Offer - Dept. of CSE\n\nDear Applicant,\nFollowing your faculty interview, you are selected for the Summer Research Internship.\nStipend: Rs. 6,000/month\nNo fee is payable by the student.\nPlease confirm acceptance by 1 February 2027.\nAddress: Department of Computer Science, Crescent University Campus, Vandalur, Chennai - 600048\nWebsite: https://crescentuniv.ac.in"
+    },
+    {
+      "id": "eval_22",
+      "synthetic": true,
+      "category": "legit_known_brand_official_domain",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Well-known brand using official domain zohocorp.com, completed interviews, normal stipend, address & website.",
+      "text": "From: campus@zohocorp.com\nSubject: Project Trainee Offer - Zoho Corporation\n\nDear Candidate,\nBased on your aptitude test and programming interview rounds, you are selected as a Project Trainee.\nStipend: Rs. 25,000/month\nPlease confirm your acceptance within 5 working days.\nOffice: Estancia IT Park, Plot 140, Vallancheri, Guduvanchery, Chennai - 603202\nWebsite: https://www.zohocorp.com"
+    },
+    {
+      "id": "eval_23",
+      "synthetic": true,
+      "category": "legit_known_brand_subdomain",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Official brand subdomain careers.infosys.com, completed test & interview, normal stipend, official address & site.",
+      "text": "From: campus@careers.infosys.com\nSubject: InStep / Campus Internship Offer - Infosys Limited\n\nDear Student,\nFollowing your technical assessment and HR interview, we are pleased to offer you an internship with Infosys Limited.\nStipend: Rs. 15,000/month\nPlease accept the offer before 29 January 2027.\nRegistered Office: Plot No. 44, Electronics City, Hosur Road, Bengaluru - 560100\nWebsite: https://www.infosys.com"
+    },
+    {
+      "id": "eval_24",
+      "synthetic": true,
+      "category": "legit_biotech_org_domain",
+      "expected_verdict": "LOOKS SAFE",
+      "notes": "Official .org research/biotech company, panel interview cleared, normal stipend, address & website.",
+      "text": "From: careers@medilinkbio.org\nSubject: Bioinformatics Intern Offer - MediLink Bio Foundation\n\nDear Candidate,\nFollowing your panel interview, we offer you an internship at MediLink Bio Foundation.\nStipend: Rs. 14,000/month\nConfirm by 27 January 2027.\nAddress: Plot 19, Genome Valley, Shameerpet, Hyderabad - 500078\nWebsite: https://medilinkbio.org"
+    }
+  ]
+}
