@@ -8,7 +8,7 @@ An autonomous internship & placement-offer verification agent for students — p
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-holdline--offershield.onrender.com-B91C1C?style=for-the-badge)](https://holdline-offershield.onrender.com)
 [![AgentVerse 2026](https://img.shields.io/badge/AgentVerse%202026-Education%20Domain-0F172A?style=for-the-badge)](#agentverse-2026-context)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-41%2F41%20Passing-166534?style=for-the-badge)](#testing--verification)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-42%2F42%20Passing-166534?style=for-the-badge)](#testing--verification)
 [![Synthetic Eval](https://img.shields.io/badge/Synthetic%20Eval-24%2F24-166534?style=for-the-badge)](#testing--verification)
 [![Zero Paid APIs](https://img.shields.io/badge/Paid%20APIs-Zero%20%7C%20Stdlib%20Only-334155?style=for-the-badge)](#tech-stack--privacy)
 
@@ -57,7 +57,7 @@ HOLDLINE catches these signals **before** a student pays or replies — quoting 
 | :--- | :--- |
 | **9 Rule-First OfferShield Checks** | Flags fees/deposits/Hinglish & Tanglish asks, free-mail senders, lookalike domains & short links (`bit.ly`, `forms.gle`), urgency/forfeiture wording, inflated stipends, missing office/site, WhatsApp-only contact, OTP/KYC/remote asks, and no-interview selections. |
 | **Safety Net & Verb-Independent Backstop** | Unknown payment euphemisms never pass as `LOOKS SAFE` (minimum `VERIFY FIRST`). Any imperative request combining a credential noun (`code`/`digits`/`OTP`/`PIN`) with a recipient or message channel is caught even with invented/unseen verbs. |
-| **Live Free-Source Cross-Verification** | `python holdline.py --serve` reads Google Public DNS (DoH), Public RDAP domain age, Wikipedia/Wikidata, Bing RSS search (+ Google News RSS fallback for complaints), and official `/careers` HTML snippets — with UTC timestamps and strict multi-token matching. |
+| **Live Free-Source Cross-Verification** | `python holdline.py --serve` reads Google Public DNS (DoH), Public RDAP domain age, Wikipedia/Wikidata, Bing RSS search (+ Google News RSS fallback for complaints), and official `/careers` HTML **in parallel** (per-source timeout `3.5–4s`, hard deadline `20s`, 10-min TTL cache) — with UTC timestamps and strict multi-token matching. |
 | **Campus Shield Fingerprint Memory** | Stores **SHA-256 hashes only** (zero raw PII, phone numbers, UPI IDs, or text) of confirmed scam signals. Repeat scammers using brand-new wording trigger an instant `DO NOT PAY (95 / 100)` alert. Falls back cleanly to session-only memory when `file://` blocks `localStorage`. |
 | **Screenshot, UPI QR & PDF Checks** | Prominent attach button inspects local digital PDFs for hidden fees or domain/stipend mismatches and decodes UPI QR payloads to flag personal payee mismatches — with honest fallbacks for scanned PDFs or missing OCR. |
 | **Student Action Suite (English Only)** | Automatic **10-minute HOLD cooling-off screen** on `DO NOT PAY`, **Verify-by-Email draft** (uses only real HR emails found on official HTML, draft-only — never auto-sends), class warning card, placement-cell alert, and 1930 / `cybercrime.gov.in` draft with `[bracket]` placeholders. |
@@ -109,7 +109,7 @@ All numbers below are from real runs in this workspace. Evaluation benchmarks ar
 
 | Check | Result | Notes |
 | :--- | :---: | :--- |
-| **Unit Tests (`test_holdline.py`)** | **`41 / 41`** | Covers fees, free-mail, lookalikes, urgency, WhatsApp, OTP/whisper/hum/sign/invented-verb backstop, SVCE multi-brand + `forms.gle`, Round-6 Hinglish & refundable fees, PDF/QR/HOLD, mocked backend states (200/404/timeout/NXDOMAIN), strict snippet matching, storage-denied Edge simulation, and Python ↔ HTML JS parity. |
+| **Unit Tests (`test_holdline.py`)** | **`42 / 42`** | Covers fees, free-mail, student-roll senders, lookalikes, urgency/reminders, WhatsApp, OTP/whisper/hum/sign/invented-verb backstop, SVCE multi-brand + `forms.gle`, *Launched Global* (`85/100`), Round-6 Hinglish & refundable fees, PDF/QR/HOLD, mocked backend states (200/404/timeout/NXDOMAIN), parallel CV timeout safety, strict snippet matching, storage-denied Edge simulation, and Python ↔ HTML JS parity. |
 | **Synthetic Evaluation (`eval_cases.json`)** | **`24 / 24`** | Balanced synthetic benchmark: `8` `DO NOT PAY` · `8` `VERIFY FIRST` · `8` `LOOKS SAFE`. See [`eval_results.md`](eval_results.md). |
 | **Python ↔ HTML JS Parity** | **Verified** | Checked automatically via Node VM inside `test_holdline.py`. |
 | **Browser Verification** | **Edge & Chrome** | `0` JS runtime/console errors; responsive audit passed at `360`, `390`, `430`, `768`, `1024`, and `1920px` (`0` horizontal overflow). |
@@ -118,7 +118,7 @@ All numbers below are from real runs in this workspace. Evaluation benchmarks ar
 ### Honest Limits (Read Before Relying on Any Verdict)
 
 - **Synthetic benchmark only:** `24 / 24` measures our labelled synthetic test set — it does **not** claim 100% real-world accuracy.
-- **Partial catches happen on real-world mail:** For example, in our real-world test on a *Launched Global* email, HOLDLINE returned **`VERIFY FIRST (30 / 100)`** — a cautious partial catch, **not** an automatic `DO NOT PAY`. Always verify offers independently with your college Placement Cell.
+- **Real-world mail caution:** After hardening student-roll sender, `forms.gle`, reminder-urgency, and unnamed-MNC/dual-cert checks, the *Launched Global* email now scores **`DO NOT PAY (85 / 100)`** (up from an earlier partial catch of `VERIFY FIRST 30 / 100`). Other real-world messages can still score lower or need human review — always verify independently with your college Placement Cell.
 - **New scam wording can slip:** Creative phishing language or social-engineering calls outside pasted text may not trigger high-severity flags.
 - **Live web sources can fail or rate-limit:** On free-tier Render hosting (and depending on network conditions), external cross-verify requests can return HTTP `403`, `429`, CAPTCHA challenges, or timeouts. HOLDLINE never bypasses CAPTCHAs or invents evidence — unreachable checks stay honestly marked `UNVERIFIED`.
 - **Snippets do not prove sender identity:** A matching domain, careers page, or search result shows a company exists publicly; it does **not** verify who sent a specific email or WhatsApp message.
@@ -152,7 +152,7 @@ python holdline.py --file offer.txt         # Check a saved offer or PDF
 python holdline.py --cross-verify --preset legit
 python holdline.py --eval                   # Run 24-case synthetic eval
 python holdline.py --clear-fingerprints     # Reset local SHA-256 scam memory
-python -m unittest -v test_holdline.py      # Run all 41 unit tests
+python -m unittest -v test_holdline.py      # Run all 42 unit tests
 ```
 
 > **Standalone Offline Mode:** You can also open `index.html` directly in a browser without starting Python. All 9 rules, Safety Net, PDF check, HOLD timer, and drafts work offline (full backend web reading requires `python holdline.py --serve`).
@@ -192,7 +192,7 @@ holdline-offershield/
 ├── index.html                    # Single-file responsive dashboard (standalone or served)
 ├── render.yaml                   # Render free-tier single-service blueprint
 ├── requirements.txt              # Documents zero third-party pip dependencies
-├── test_holdline.py              # 41 unit, parity, mocked-backend & regression tests
+├── test_holdline.py              # 42 unit, parity, mocked-backend & regression tests
 ├── demo_cases.json               # 3 labelled synthetic presets (scam / borderline / legit)
 ├── eval_cases.json               # 24 labelled synthetic evaluation cases
 ├── eval_results.md               # Generated evaluation output & confusion matrix

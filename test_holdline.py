@@ -2150,6 +2150,90 @@ console.log(JSON.stringify(out));
             self.assertEqual(pv, jv, f"Verdict mismatch on {lbl}: py={pv} js={jv}")
             self.assertEqual(ps, js_s, f"Score mismatch on {lbl}: py={ps} js={js_s}")
 
+    def test_launched_global_student_sender_and_parallel_cv(self) -> None:
+        """Launched Global mail fix (Python=JS parity), official placement guard, and parallel CV timeout safety."""
+        import shutil
+        import subprocess
+        import time
+
+        lg_mail = (
+            "From: 2026cs1457@svce.ac.in\n"
+            "Subject: Further Reminder: Launched Global NASSCOM Academic Internship\n\n"
+            "Despite several reminders, you have not completed registration.\n"
+            "Program: Launched Global NASSCOM Academic Internship with dual certification MNC.\n"
+            "Registration Closes 28 Dec 12:30.\n"
+            "Register here: https://forms.gle/6G2TEACHuSfSo5XF7\n"
+        )
+        official_college = (
+            "From: placement@svce.ac.in\n"
+            "Subject: Free Campus Orientation\n"
+            "Dear Students, please register on https://www.svce.ac.in/placement/ by 25 January 2027. No fee charged.\n"
+        )
+
+        r_lg = holdline.analyze_offer(lg_mail, learn_fingerprints=False)
+        self.assertIn("Launched Global", r_lg["extracted"]["company"])
+        self.assertIn("NASSCOM", r_lg["extracted"]["company"])
+        self.assertNotEqual(r_lg["extracted"]["company"], "Svce")
+        chks = {c["id"]: c for c in r_lg["checks"]}
+        self.assertEqual(chks[2]["status"], "FLAG")
+        self.assertIn("student roll-number", chks[2]["evidence"].lower())
+        self.assertEqual(chks[3]["status"], "FLAG")
+        self.assertEqual(chks[4]["status"], "FLAG")
+        self.assertGreaterEqual(r_lg["risk_score"], 85)
+        self.assertEqual(r_lg["verdict"], "DO NOT PAY")
+
+        r_off = holdline.analyze_offer(official_college, learn_fingerprints=False)
+        self.assertEqual({c["id"]: c for c in r_off["checks"]}[2]["status"], "PASS")
+        self.assertNotEqual(r_off["verdict"], "DO NOT PAY")
+
+        # Verify Python=JS parity
+        node_bin = shutil.which("node")
+        self.assertIsNotNone(node_bin)
+        html_src = (holdline.BASE_DIR / "index.html").read_text(encoding="utf-8")
+        js = re.search(r"<script>([\s\S]*)</script>", html_src).group(1)
+        drv = r"""
+const fs = require('fs'), vm = require('vm');
+const ctx = {
+  console,
+  navigator: { onLine: false },
+  setInterval(){ return 1; }, clearInterval(){}, setTimeout(){ return 1; },
+  AbortController: class { abort(){} },
+  window: { location: { protocol: 'file:', hostname: '' } }
+};
+vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+const out = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).map(t => {
+  const r = ctx.analyzeOffer(t, { learnFingerprints: false });
+  return { verdict: r.verdict, score: r.score, company: r.details.company };
+});
+console.log(JSON.stringify(out));
+"""
+        with tempfile.TemporaryDirectory() as td:
+            jf, cf, df = Path(td) / "a.js", Path(td) / "c.json", Path(td) / "d.js"
+            jf.write_text(js, encoding="utf-8")
+            cf.write_text(json.dumps([lg_mail, official_college]), encoding="utf-8")
+            df.write_text(drv, encoding="utf-8")
+            p = subprocess.run([node_bin, str(df), str(jf), str(cf)], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p.returncode, 0, f"stderr={p.stderr}")
+            js_rows = json.loads(p.stdout.strip().splitlines()[-1])
+
+        self.assertEqual(r_lg["verdict"], js_rows[0]["verdict"])
+        self.assertEqual(r_lg["risk_score"], js_rows[0]["score"])
+        self.assertEqual(r_lg["extracted"]["company"], js_rows[0]["company"])
+        self.assertEqual(r_off["verdict"], js_rows[1]["verdict"])
+        self.assertEqual(r_off["risk_score"], js_rows[1]["score"])
+
+        # Parallel CV timeout safety: slow sources never hang past overall deadline
+        def slow_fetcher(url: str, timeout: float, hdrs: dict | None):
+            time.sleep(0.15)
+            raise TimeoutError("slow source")
+
+        t0 = time.monotonic()
+        r_cv = holdline.analyze_offer(official_college, cross_verify=True, fetcher=slow_fetcher, learn_fingerprints=False)
+        elapsed = time.monotonic() - t0
+        self.assertLess(elapsed, 5.0, f"Parallel CV should finish quickly, took {elapsed:.2f}s")
+        self.assertIn("elapsed_ms", r_cv["cross_verification"])
+        self.assertEqual(r_cv["cross_verification"]["mode"], "offline")
+
 
 if __name__ == "__main__":
     unittest.main()

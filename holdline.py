@@ -7,6 +7,7 @@ Python standard library only. Works 100% offline. No paid APIs. Privacy-first.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 import datetime
 import hashlib
 import html
@@ -16,6 +17,8 @@ import os
 import re
 import ssl
 import sys
+import threading
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -717,6 +720,25 @@ def extract_details(text: str) -> dict[str, Any]:
             elif len(matched_brands) == 1:
                 company = matched_brands[0][1]
 
+        # Recognize explicit third-party program/company claims (e.g. 'Launched Global', 'NASSCOM Academic Internship')
+        # so college-forwarded notices do NOT misleadingly fall back to the college domain root (e.g. 'Svce').
+        is_college_sender = bool(sender_domain and re.search(r"\.(?:ac\.in|edu\.in|edu)$", sender_domain, flags=re.IGNORECASE))
+        if company == "Not clearly stated" and (is_college_sender or not sender_domain or sender_domain in FREE_MAIL_DOMAINS):
+            lg_m = re.search(r"\b(Launched\s+Global|LaunchedGlobal)\b", clean_text, flags=re.IGNORECASE)
+            if lg_m:
+                company = "Launched Global"
+            else:
+                prog_m = re.search(
+                    r"\b([A-Z][A-Za-z0-9&.'-]*(?:\s+[A-Z][A-Za-z0-9&.'-]*){0,2})\s+(?:Academic\s+Internship|Global\s+Internship|Industry\s+Track|Training\s+Program)\b",
+                    clean_text,
+                )
+                if prog_m:
+                    cand_p = re.sub(r"^(?:the|this|our|dear|welcome|join|free)\s+", "", prog_m.group(1), flags=re.IGNORECASE).strip()
+                    if len(cand_p) >= 3 and cand_p.lower() not in ("nasscom", "aicte", "internship", "academic", "global"):
+                        company = cand_p
+            if company != "Not clearly stated" and re.search(r"\bNASSCOM\b", clean_text, flags=re.IGNORECASE) and "nasscom" not in company.lower():
+                company = f"{company} (NASSCOM claim)"
+
         if company == "Not clearly stated" and sender_domain and sender_domain not in FREE_MAIL_DOMAINS:
             root = sender_domain.split(".")[0]
             if len(root) >= 2:
@@ -782,6 +804,9 @@ def extract_details(text: str) -> dict[str, Any]:
         r"\blose\s+(?:your\s+)?(?:seat|slot|offer|opportunity|place|spot|enrol+ment)\b",
         r"\bstrictly\s+(?:no\s+extension|final)\b",
         r"\bdeadline\s+will\s+not\s+be\s+extended\b",
+        r"\b(?:registration|application|enrol+ment|submission|form)\s+(?:closes|closing|ends)\b",
+        r"\bcloses?\s+(?:on\s+|today\s+|at\s+)?\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*(?:\s+\d{1,2}:\d{2})?\b",
+        r"\b(?:several|multiple|repeated|final|last|further|another)\s+reminders?\b",
         r"\bfirst[- ]come[- ]first[- ]served\b",
         r"\b(?:offer|seat|slot)\s+will\s+be\s+(?:cancelled|canceled|forfeited|revoked)\b",
         r"\b(?:offer|seat|slot)\s+expires?\s+unless\b[^.\n]{0,45}\b(?:in|within)\s+(?:\d+|one|two|three|four|an?)\s+(?:hour|hours|hr|hrs|min|mins|minute|minutes)\b|\bunless\b[^.\n]{1,35}\b(?:done|paid|completed|settled)\s+(?:in|within)\s+(?:\d+|one|two|three|four|an?)\s+(?:hour|hours|hr|hrs|min|mins|minute|minutes)\b",
@@ -862,6 +887,14 @@ def run_checks(text: str, details: dict[str, Any]) -> list[dict[str, Any]]:
             if not _has_negation_in_clause(clause, (r"\b(?:never|beware|avoid|do\s+not|don't)\b",)):
                 freemail_hits.append(email)
 
+    # Check 2: Free-mail OR student roll-number sender claiming to be official placement/company
+    student_roll_re = re.compile(r"^(?:19|20)\d{2}[a-z]{2,5}\d{2,5}$|^\d{2}[a-z]{2,5}\d{3,5}$", flags=re.IGNORECASE)
+    student_sender_hits: list[str] = []
+    for email in details["all_emails"]:
+        local_p, dom_p = email.split("@", 1)
+        if re.search(r"\.(?:ac\.in|edu\.in|edu)$", dom_p.lower()) and student_roll_re.match(local_p.strip()):
+            student_sender_hits.append(email)
+
     if freemail_hits:
         checks.append({
             "id": 2,
@@ -869,6 +902,15 @@ def run_checks(text: str, details: dict[str, Any]) -> list[dict[str, Any]]:
             "status": "FLAG",
             "evidence": f'"{freemail_hits[0]}"',
             "why_it_matters": "Real HR teams email from official company domains, not free Gmail/Yahoo/Outlook accounts.",
+            "weight": 20,
+        })
+    elif student_sender_hits:
+        checks.append({
+            "id": 2,
+            "name": "2. Free-Mail / Unofficial Sender",
+            "status": "FLAG",
+            "evidence": f'"{student_sender_hits[0]}" (student roll-number account, not official Placement Cell / HR)',
+            "why_it_matters": "Personal student roll-number emails can forward unverified scams; confirm through the official Placement Cell address.",
             "weight": 20,
         })
     else:
@@ -1553,6 +1595,29 @@ def assess_safety_net(clean_text: str, views: list[str], details: dict[str, Any]
     return None
 
 
+_UNVERIFIED_MNC_DUAL_CERT_RE = re.compile(
+    r"\b(?:dual|double|triple|joint)\s+(?:certificat(?:e|ion)|accredit(?:ation|ed))\b"
+    r"|\b(?:mnc|multi[- ]?national(?:\s+compan(?:y|ies))?)\s+(?:certificat(?:e|ion)|partner|backed|verified|approved|co[- ]?branded)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def _has_unnamed_mnc_dual_cert_claim(clean_text: str, details: dict[str, Any]) -> str | None:
+    """Flag vague 'dual certification' / 'MNC certificate' claims when no official named MNC domain is present."""
+    if not clean_text:
+        return None
+    m = _UNVERIFIED_MNC_DUAL_CERT_RE.search(clean_text)
+    if not m:
+        return None
+    snd = (details.get("sender_domain") or "").lower()
+    if snd and any(_domains_match(snd, root) for roots in KNOWN_BRAND_DOMAINS.values() for root in roots):
+        return None
+    if details.get("claimed_brands"):
+        return _clean_snippet(m.group(0), 80)
+    # Also check if any known MNC brand is NOT present as sender/official domain
+    return _clean_snippet(m.group(0), 80)
+
+
 def score_and_verdict(
     checks: list[dict[str, Any]],
     details: dict[str, Any],
@@ -1579,6 +1644,11 @@ def score_and_verdict(
     if not has_sender_domain:
         score += 15
         reasons.append("No sender email/domain found in pasted text, so company identity cannot be verified.")
+
+    mnc_cert_ev = _has_unnamed_mnc_dual_cert_claim(clean_text, details)
+    if mnc_cert_ev:
+        score += 15
+        reasons.append(f'Unnamed MNC / dual certification claim ("{mnc_cert_ev}") with no official MNC domain verified.')
 
     fee_flagged = 1 in flagged
     otp_flagged = (8 in flagged) and bool(flagged[8].get("critical_otp"))
@@ -2585,12 +2655,46 @@ def _lookup_official_careers(
     return {"state": "no_careers", "url": candidates[0], "fetched_at": fetched_at, "snippet": "", "official_email": None, "detail": f"No careers evidence found for '{reg_dom}'."}
 
 
+_CV_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_CV_CACHE_LOCK = threading.Lock()
+_CV_CACHE_TTL_S = 600.0
+_CV_CACHE_MAX = 256
+_CV_OVERALL_DEADLINE_S = 20.0
+
+
+def _cv_cache_get(key: str) -> dict[str, Any] | None:
+    now = time.monotonic()
+    with _CV_CACHE_LOCK:
+        entry = _CV_CACHE.get(key)
+        if not entry:
+            return None
+        ts, val = entry
+        if now - ts > _CV_CACHE_TTL_S:
+            _CV_CACHE.pop(key, None)
+            return None
+        return dict(val)
+
+
+def _cv_cache_set(key: str, val: dict[str, Any]) -> None:
+    now = time.monotonic()
+    with _CV_CACHE_LOCK:
+        if len(_CV_CACHE) >= _CV_CACHE_MAX:
+            oldest_key = min(_CV_CACHE, key=lambda k: _CV_CACHE[k][0])
+            _CV_CACHE.pop(oldest_key, None)
+        _CV_CACHE[key] = (now, dict(val))
+
+
 def cross_verify_online(
     result: dict[str, Any],
     fetcher: HttpFetcher | None = None,
-    timeout: float = 4.5,
+    timeout: float = 4.0,
 ) -> dict[str, Any]:
-    """Run online/public detective verification on an analyzed HOLDLINE report (never invents evidence)."""
+    """Run parallel, bounded online detective verification with TTL cache (never hangs, never invents evidence)."""
+    t_start = time.monotonic()
+    deadline = t_start + _CV_OVERALL_DEADLINE_S
+    per_source_timeout = max(1.0, min(float(timeout), 4.5))
+    use_cache = fetcher is None
+    cache_hits = 0
     http_get = fetcher or _default_http_get
     details = result["extracted"]
     checks = result["checks"]
@@ -2603,8 +2707,7 @@ def cross_verify_online(
     from_domain = details.get("from_domain", "") or sender_domain
     contact_domain = details.get("contact_domain", "") or sender_domain
 
-    # 1. Identify known brand roots from offline map + live Wikipedia/Wikidata
-    # (never borrow trust from big brands when message lists multiple claimed brands)
+    # 1. Identify known brand roots from offline map (never borrow trust for multi-brand lists)
     brand_roots: list[str] = []
     comp_low = company.lower()
     if not comp_low.startswith("multiple claimed brands"):
@@ -2614,48 +2717,78 @@ def cross_verify_online(
                     if r not in brand_roots:
                         brand_roots.append(r)
 
-    wiki_res = _lookup_wikidata_official(company, http_get, timeout)
-    if wiki_res.get("state") == "verified":
-        for wd_dom in wiki_res.get("official_domains", []):
-            if wd_dom and wd_dom not in brand_roots:
-                brand_roots.append(wd_dom)
-
     sender_usable = bool(sender_domain) and (sender_domain not in FREE_MAIL_DOMAINS) and (sender_domain not in URL_SHORTENERS)
     contact_usable = bool(contact_domain) and (contact_domain not in FREE_MAIL_DOMAINS) and (contact_domain not in URL_SHORTENERS)
     probe_domain = (
         sender_domain if sender_usable
         else (contact_domain if contact_usable else (brand_roots[0] if brand_roots else ""))
     )
-    careers_target_domain = brand_roots[0] if brand_roots else probe_domain
 
-    # Live network probes (respecting NXDOMAIN fast-skip when DNS proved domain nonexistent)
     fetched_at = _now_utc_iso()
-    dns_res = (
-        _lookup_dns_doh(probe_domain, http_get, timeout)
-        if probe_domain
-        else {"state": "unverified", "url": "https://dns.google/", "detail": "No corporate domain to resolve in DNS."}
-    )
-    rdap_res = (
-        _lookup_rdap(probe_domain, http_get, timeout)
-        if probe_domain
-        else {"state": "unverified", "url": "https://rdap.org/", "detail": "No corporate domain to check in public RDAP."}
-    )
-
-    # Free live web search reading (company+role+internship AND company+scam/fee complaints)
     comp_q = company if company and company != "Not clearly stated" else (probe_domain or "internship")
     role_q = role if role and role != "Not mentioned" else "internship"
-    role_search_res = _lookup_web_search_evidence(
-        f"{comp_q} {role_q} internship careers",
-        http_get,
-        timeout,
-        source_kind="careers",
-    )
-    complaint_search_res = _lookup_web_search_evidence(
-        f"{comp_q} internship scam fee complaint warning",
-        http_get,
-        timeout,
-        source_kind="scam_complaints",
-    )
+    comp_q_search = re.sub(r"\s*\(NASSCOM claim\)\s*$", "", comp_q, flags=re.IGNORECASE).strip()
+
+    def _cached(cache_key: str, fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+        nonlocal cache_hits
+        if use_cache:
+            hit = _cv_cache_get(cache_key)
+            if hit is not None:
+                cache_hits += 1
+                return hit
+        val = fn()
+        if use_cache and isinstance(val, dict) and val.get("state") in ("verified", "active", "ok", "nxdomain", "not_found", "no_careers"):
+            _cv_cache_set(cache_key, val)
+        return val
+
+    def _await(fut, fallback_url: str, label: str) -> dict[str, Any]:
+        rem = deadline - time.monotonic()
+        if rem <= 0.05:
+            return {"state": "unverified", "url": fallback_url, "fetched_at": fetched_at, "items": [], "detail": f"{label} timed out before overall deadline — could not verify."}
+        try:
+            return fut.result(timeout=min(rem, per_source_timeout + 1.5))
+        except FuturesTimeoutError:
+            return {"state": "unverified", "url": fallback_url, "fetched_at": fetched_at, "items": [], "detail": f"{label} timed out — could not verify."}
+        except Exception as exc:
+            return {"state": "unverified", "url": fallback_url, "fetched_at": fetched_at, "items": [], "detail": f"{label} failed ({type(exc).__name__}) — could not verify."}
+
+    # 2. Fan out independent probes in parallel (DNS, RDAP, Wiki, Bing role search, complaint search)
+    pool = ThreadPoolExecutor(max_workers=5)
+    try:
+        f_wiki = pool.submit(_cached, f"wiki:{comp_q_search.lower()}", lambda: _lookup_wikidata_official(comp_q_search, http_get, per_source_timeout))
+        f_dns = (
+            pool.submit(_cached, f"dns:{_registrable_domain(probe_domain) or probe_domain}", lambda: _lookup_dns_doh(probe_domain, http_get, per_source_timeout))
+            if probe_domain else None
+        )
+        f_rdap = (
+            pool.submit(_cached, f"rdap:{_registrable_domain(probe_domain) or probe_domain}", lambda: _lookup_rdap(probe_domain, http_get, per_source_timeout))
+            if probe_domain else None
+        )
+        f_role = pool.submit(
+            _cached,
+            f"role:{comp_q_search.lower()}|{role_q.lower()}",
+            lambda: _lookup_web_search_evidence(f"{comp_q_search} {role_q} internship careers", http_get, per_source_timeout, source_kind="careers"),
+        )
+        f_cmp = pool.submit(
+            _cached,
+            f"cmp:{comp_q_search.lower()}",
+            lambda: _lookup_web_search_evidence(f"{comp_q_search} internship scam fee complaint warning", http_get, per_source_timeout, source_kind="scam_complaints"),
+        )
+
+        wiki_res = _await(f_wiki, "https://en.wikipedia.org/", "Wikipedia/Wikidata")
+        dns_res = _await(f_dns, "https://dns.google/", "DNS DoH") if f_dns else {"state": "unverified", "url": "https://dns.google/", "detail": "No corporate domain to resolve in DNS."}
+        rdap_res = _await(f_rdap, "https://rdap.org/", "RDAP") if f_rdap else {"state": "unverified", "url": "https://rdap.org/", "detail": "No corporate domain to check in public RDAP."}
+        role_search_res = _await(f_role, "https://www.bing.com/", "Web search (company+role)")
+        complaint_search_res = _await(f_cmp, "https://www.bing.com/", "Web search (complaints)")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    if wiki_res.get("state") == "verified":
+        for wd_dom in wiki_res.get("official_domains", []):
+            if wd_dom and wd_dom not in brand_roots:
+                brand_roots.append(wd_dom)
+    careers_target_domain = brand_roots[0] if brand_roots else probe_domain
+
     discovered_careers_urls = [
         it["url"] for it in role_search_res.get("items", [])
         if it.get("url") and re.search(r"career|job|intern|hire|talent", it["url"], flags=re.IGNORECASE)
@@ -2669,8 +2802,20 @@ def cross_verify_online(
             "snippet": "",
             "detail": f"Domain '{probe_domain}' does not exist in DNS — no careers portal possible.",
         }
+    elif careers_target_domain and (deadline - time.monotonic()) > 0.5:
+        rem_t = max(1.0, min(per_source_timeout, deadline - time.monotonic()))
+        careers_res = _cached(
+            f"careers:{_registrable_domain(careers_target_domain) or careers_target_domain}",
+            lambda: _lookup_official_careers(careers_target_domain, http_get, rem_t, extra_urls=discovered_careers_urls),
+        )
     elif careers_target_domain:
-        careers_res = _lookup_official_careers(careers_target_domain, http_get, timeout, extra_urls=discovered_careers_urls)
+        careers_res = {
+            "state": "unverified",
+            "url": f"https://{_registrable_domain(careers_target_domain)}/careers",
+            "fetched_at": fetched_at,
+            "snippet": "",
+            "detail": "Skipped /careers HTML fetch (overall deadline reached) — could not verify.",
+        }
     else:
         careers_res = {"state": "unverified", "url": "", "fetched_at": fetched_at, "snippet": "", "detail": "No official or corporate domain available to check /careers."}
 
@@ -3117,6 +3262,8 @@ def cross_verify_online(
         "evidence_chain": evidence_chain,
         "backend_sources": backend_sources,
         "fetched_at": fetched_at,
+        "elapsed_ms": int((time.monotonic() - t_start) * 1000),
+        "cache_hits": cache_hits,
         "search_links": search_links,
         "cors_note": BROWSER_CORS_NOTE,
     }
@@ -4049,6 +4196,19 @@ def build_score_breakdown(
             "status": "FLAG",
             "evidence": "No sender email/domain found in pasted text — company identity cannot be verified.",
             "source_label": "OfferShield Header Check",
+            "source_url": "",
+            "points": 15,
+        })
+        running += 15
+
+    # 2b. Unnamed MNC / Dual Certification Claim Penalty (+15 caution)
+    mnc_cert_ev = _has_unnamed_mnc_dual_cert_claim(clean_text, details)
+    if mnc_cert_ev:
+        rows.append({
+            "check": "Unnamed MNC / Dual Certification Claim",
+            "status": "FLAG",
+            "evidence": f'"{mnc_cert_ev}" — vague MNC/dual-certificate promise with no verified MNC corporate domain.',
+            "source_label": "OfferShield Credential Check",
             "source_url": "",
             "points": 15,
         })
