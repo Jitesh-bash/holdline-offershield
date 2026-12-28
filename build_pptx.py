@@ -109,8 +109,14 @@ def txt(
     italic: bool = False,
     align: PP_ALIGN = PP_ALIGN.LEFT,
     valign: MSO_ANCHOR = MSO_ANCHOR.TOP,
-    line_spacing: float = 1.24,
+    line_spacing: float = 1.18,
+    para_gap_pt: float = 8.0,
 ):
+    """Add textbox using EXACT Pt line spacing (spcPts) so PowerPoint,
+    Google Slides, and LibreOffice never inflate Segoe UI by 1.34x * line_spacing.
+    Double newlines ('\\n\\n') become controlled space_after gaps instead of
+    full-height blank lines.
+    """
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -119,17 +125,29 @@ def txt(
     tf.margin_right = Inches(0.0)
     tf.margin_top = Inches(0.0)
     tf.margin_bottom = Inches(0.0)
-    for idx, line in enumerate(text.split("\n")):
-        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.alignment = align
-        p.line_spacing = line_spacing
-        r = p.add_run()
-        r.text = line
-        r.font.name = FONT
-        r.font.size = Pt(size)
-        r.font.color.rgb = color
-        r.font.bold = bold
-        r.font.italic = italic
+
+    # Split into paragraphs separated by '\n\n', keeping single '\n' lines tight
+    blocks = [b for b in text.split("\n\n")]
+    p_idx = 0
+    for bi, block in enumerate(blocks):
+        lines = block.split("\n")
+        for li, line in enumerate(lines):
+            p = tf.paragraphs[0] if p_idx == 0 else tf.add_paragraph()
+            p_idx += 1
+            p.alignment = align
+            # Exact spcPts prevents PowerPoint's 1.34x Segoe UI natural line box blow-up
+            p.line_spacing = Pt(round(size * line_spacing, 1))
+            p.space_before = Pt(0)
+            is_last_line_of_block = (li == len(lines) - 1)
+            is_last_block = (bi == len(blocks) - 1)
+            p.space_after = Pt(para_gap_pt if (is_last_line_of_block and not is_last_block) else 0)
+            r = p.add_run()
+            r.text = line
+            r.font.name = FONT
+            r.font.size = Pt(size)
+            r.font.color.rgb = color
+            r.font.bold = bold
+            r.font.italic = italic
     return tb
 
 
@@ -235,25 +253,25 @@ def build_deck() -> Path:
     set_bg(s, WHITE)
     rect(s, MX, 1.050, RULE_ACCENT_W, 0.060, fill_color=ACCENT)
     txt(s, MX, 1.320, CW, 0.360, "AGENTVERSE 2026  ·  EDUCATION DOMAIN", size=14, color=ACCENT, bold=True, line_spacing=1.0)
-    txt(s, MX, 1.880, CW, 1.300, "HOLDLINE", size=76, color=INK, bold=True, line_spacing=1.0)
-    txt(s, MX, 3.240, CW, 0.680, "Hold the line. Do not pay for a job.", size=32, color=ACCENT, bold=True, line_spacing=1.05)
+    txt(s, MX, 1.880, CW, 1.380, "HOLDLINE", size=76, color=INK, bold=True, line_spacing=1.05)
+    txt(s, MX, 3.280, CW, 0.720, "Hold the line. Do not pay for a job.", size=32, color=ACCENT, bold=True, line_spacing=1.08)
     txt(
-        s, MX, 4.180, 10.600, 0.900,
+        s, MX, 4.180, 11.400, 0.960,
         "Autonomous internship and placement-offer verification agent for students.\n"
         "Rule-first checks, quoted evidence, and live free-source verification.",
-        size=20, color=BODY, line_spacing=1.35,
+        size=20, color=BODY, line_spacing=1.22,
     )
     c1 = cols(3, 0.300)
     meta = [
         ("LIVE APP", "Render free tier web service\nSingle Python backend + UI"),
-        ("RULE-FIRST", "OfferShield 9 checks + safety net\nExact quotes & point-by-point math"),
-        ("PRIVACY-FIRST", "Zero paid APIs or keys\nSHA-256 hashes only in memory"),
+        ("RULE-FIRST", "9 checks + safety net\nExact quotes & score math"),
+        ("PRIVACY-FIRST", "Zero paid APIs or keys\nSHA-256 hashes only"),
     ]
     for i, ((x, w), (k, v)) in enumerate(zip(c1, meta)):
-        rect(s, x, 5.420, w, 1.240, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
-        rect(s, x, 5.420, w, 0.060, fill_color=ACCENT if i == 0 else INK)
-        txt(s, x + 0.240, 5.660, w - 0.480, 0.280, k, size=12, color=ACCENT if i == 0 else INK, bold=True)
-        txt(s, x + 0.240, 5.980, w - 0.480, 0.560, v, size=14, color=BODY, line_spacing=1.25)
+        rect(s, x, 5.400, w, 1.280, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
+        rect(s, x, 5.400, w, 0.060, fill_color=ACCENT if i == 0 else INK)
+        txt(s, x + 0.240, 5.620, w - 0.480, 0.280, k, size=12, color=ACCENT if i == 0 else INK, bold=True, line_spacing=1.05)
+        txt(s, x + 0.240, 5.960, w - 0.480, 0.580, v, size=14, color=BODY, line_spacing=1.22)
     footer(s, 1)
     notes(
         s,
@@ -269,9 +287,9 @@ def build_deck() -> Path:
     (lx, lw), (rx, rw) = cols(2, 0.380)
     # Left card
     rect(s, lx, Y_TOP, lw, CH, fill_color=ACCENT_BG, border_color=ACCENT_BD, border_pt=1.5, rounded=True)
-    pill(s, lx + 0.300, Y_TOP + 0.300, 2.900, 0.380, "SYNTHETIC SCAM EXAMPLE", ACCENT, WHITE, ACCENT_BD, size=12)
+    pill(s, lx + 0.300, Y_TOP + 0.280, 2.900, 0.380, "SYNTHETIC SCAM EXAMPLE", ACCENT, WHITE, ACCENT_BD, size=12)
     txt(
-        s, lx + 0.300, Y_TOP + 0.920, lw - 0.600, CH - 1.220,
+        s, lx + 0.300, Y_TOP + 0.900, lw - 0.600, CH - 1.160,
         "From: hr@infosys-careers-hub.xyz\n"
         "Subject: Direct Internship Selection\n\n"
         "Selected with zero interview.\n"
@@ -280,13 +298,13 @@ def build_deck() -> Path:
         "via UPI within 2 hours.\n\n"
         "Send Aadhaar, bank details, and OTP\n"
         "on WhatsApp immediately.",
-        size=19, color=INK, line_spacing=1.32,
+        size=18, color=INK, line_spacing=1.24, para_gap_pt=14.0,
     )
     # Right column: 3 equal cards + bottom rule bar
     cards_2 = [
         ("Borrowed Brand Trust", "Lookalike domains and vague MNC promises make fake offers look official."),
         ("Disguised Fee Pressure", "Fees hide as deposits, processing amounts, or short deadlines with reminders."),
-        ("Off-Email Isolation", "WhatsApp chats and shortened forms.gle links hide who actually owns the form."),
+        ("Off-Email Isolation", "WhatsApp chats and forms.gle links hide who owns the form."),
     ]
     ch2 = 1.320
     g2 = 0.220
@@ -294,8 +312,8 @@ def build_deck() -> Path:
         y2 = Y_TOP + i * (ch2 + g2)
         rect(s, rx, y2, rw, ch2, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
         rect(s, rx, y2, 0.080, ch2, fill_color=ACCENT)
-        txt(s, rx + 0.280, y2 + 0.220, rw - 0.500, 0.340, h2, size=20, color=INK, bold=True)
-        txt(s, rx + 0.280, y2 + 0.600, rw - 0.500, 0.580, b2, size=16, color=BODY, line_spacing=1.22)
+        txt(s, rx + 0.280, y2 + 0.160, rw - 0.500, 0.380, h2, size=19, color=INK, bold=True, line_spacing=1.08)
+        txt(s, rx + 0.280, y2 + 0.560, rw - 0.500, 0.640, b2, size=15, color=BODY, line_spacing=1.20)
     bar2_h = 0.720
     rect(s, rx, Y_BOT - bar2_h, rw, bar2_h, fill_color=INK, rounded=True)
     txt(
@@ -318,31 +336,31 @@ def build_deck() -> Path:
     top_h3 = 3.260
     steps3 = [
         ("01", "Paste & Extract", "Email, WhatsApp, QR payloads, and digital PDFs.\n\nExtracts sender, company, fee, stipend, and links."),
-        ("02", "Verify & Score", "9 OfferShield rules, safety net, and live web checks.\n\nQuotes exact text for every point — no black box."),
+        ("02", "Verify & Score", "9 OfferShield rules, safety net, and live web checks.\n\nQuotes exact text for every point."),
         ("03", "Pause & Act", "10-min HOLD timer breaks countdown panic.\n\nDrafts placement alerts, HR emails, and 1930 text."),
     ]
     for i, ((x, w), (num, h3, b3)) in enumerate(zip(c3, steps3)):
         rect(s, x, Y_TOP, w, top_h3, fill_color=ACCENT_BG if i == 2 else SURFACE, border_color=ACCENT if i == 2 else BORDER, border_pt=1.5 if i == 2 else 1.0, rounded=True)
         rect(s, x, Y_TOP, w, 0.070, fill_color=ACCENT if i == 2 else INK)
-        txt(s, x + 0.280, Y_TOP + 0.220, 1.000, 0.400, num, size=22, color=ACCENT, bold=True)
-        txt(s, x + 0.280, Y_TOP + 0.660, w - 0.560, 0.400, h3, size=22, color=INK, bold=True)
-        rect(s, x + 0.280, Y_TOP + 1.140, w - 0.560, 0.015, fill_color=ACCENT_BD if i == 2 else BORDER)
-        txt(s, x + 0.280, Y_TOP + 1.320, w - 0.560, 1.720, b3, size=18, color=BODY, line_spacing=1.24)
+        txt(s, x + 0.280, Y_TOP + 0.200, 1.000, 0.440, num, size=22, color=ACCENT, bold=True, line_spacing=1.05)
+        txt(s, x + 0.280, Y_TOP + 0.660, w - 0.560, 0.440, h3, size=22, color=INK, bold=True, line_spacing=1.08)
+        rect(s, x + 0.280, Y_TOP + 1.160, w - 0.560, 0.015, fill_color=ACCENT_BD if i == 2 else BORDER)
+        txt(s, x + 0.280, Y_TOP + 1.340, w - 0.560, 1.720, b3, size=18, color=BODY, line_spacing=1.22, para_gap_pt=12.0)
     # Bottom promise strip
     bot_y3 = Y_TOP + top_h3 + 0.300
     bot_h3 = Y_BOT - bot_y3  # 1.560
     rect(s, MX, bot_y3, CW, bot_h3, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
     b3_cols = cols(2, 0.380)
     b3_items = [
-        ("Campus Shield Hash Memory", "Stores SHA-256 hashes only — zero raw student PII.\nRepeat scammers are caught even with new wording."),
-        ("One Consistent Verdict Everywhere", "Headline, risk score, evidence table, and score math\nalways agree — no conflicting signals on screen."),
+        ("Campus Shield Hash Memory", "SHA-256 hashes only — zero raw student PII.\nRepeat scammers caught even with new wording."),
+        ("One Consistent Verdict Everywhere", "Headline, score, evidence table, and math\nalways agree on screen."),
     ]
     for i, ((bx, bw), (bt, bd)) in enumerate(zip(b3_cols, b3_items)):
         ix = bx + 0.280 if i == 0 else bx + 0.080
         iw = bw - 0.360
-        rect(s, ix, bot_y3 + 0.340, 0.080, 0.940, fill_color=ACCENT if i == 0 else INK)
-        txt(s, ix + 0.260, bot_y3 + 0.320, iw - 0.280, 0.360, bt, size=20, color=INK, bold=True)
-        txt(s, ix + 0.260, bot_y3 + 0.720, iw - 0.280, 0.660, bd, size=16, color=BODY, line_spacing=1.25)
+        rect(s, ix, bot_y3 + 0.280, 0.080, 1.000, fill_color=ACCENT if i == 0 else INK)
+        txt(s, ix + 0.260, bot_y3 + 0.240, iw - 0.280, 0.400, bt, size=19, color=INK, bold=True, line_spacing=1.08)
+        txt(s, ix + 0.260, bot_y3 + 0.680, iw - 0.280, 0.700, bd, size=15, color=BODY, line_spacing=1.22)
     notes(
         s,
         "HOLDLINE guides a student from raw message to safe action in three steps.\n"
@@ -398,19 +416,19 @@ def build_deck() -> Path:
 
     rect(s, MX, Y_TOP, left_w5, CH, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
     rect(s, MX, Y_TOP, left_w5, 0.070, fill_color=ACCENT)
-    txt(s, MX + 0.280, Y_TOP + 0.280, left_w5 - 0.560, 0.280, "COMPLETED IN", size=12, color=ACCENT, bold=True)
-    txt(s, MX + 0.280, Y_TOP + 0.600, left_w5 - 0.560, 0.900, "13.6 s", size=52, color=INK, bold=True, line_spacing=1.0)
-    rect(s, MX + 0.280, Y_TOP + 1.640, left_w5 - 0.560, 0.015, fill_color=BORDER)
+    txt(s, MX + 0.280, Y_TOP + 0.260, left_w5 - 0.560, 0.280, "COMPLETED IN", size=12, color=ACCENT, bold=True, line_spacing=1.05)
+    txt(s, MX + 0.280, Y_TOP + 0.580, left_w5 - 0.560, 0.980, "13.6 s", size=50, color=INK, bold=True, line_spacing=1.05)
+    rect(s, MX + 0.280, Y_TOP + 1.660, left_w5 - 0.560, 0.015, fill_color=BORDER)
     txt(
-        s, MX + 0.280, Y_TOP + 1.880, left_w5 - 0.560, 2.940,
+        s, MX + 0.280, Y_TOP + 1.880, left_w5 - 0.560, 2.980,
         "Parallel worker pool.\n"
-        "Free public checks run\n"
+        "Free checks run\n"
         "at the same time.\n\n"
         "20s hard deadline.\n"
         "Never hangs past 30s.\n\n"
         "10-min TTL cache.\n"
         "Errors stay UNVERIFIED.",
-        size=18, color=BODY, line_spacing=1.22,
+        size=18, color=BODY, line_spacing=1.20, para_gap_pt=14.0,
     )
 
     add_table(
@@ -442,9 +460,9 @@ def build_deck() -> Path:
     vh6 = 1.040
     rect(s, MX, Y_TOP, CW, vh6, fill_color=ACCENT_BG, border_color=ACCENT, border_pt=1.5, rounded=True)
     pill(s, MX + 0.280, Y_TOP + 0.300, 2.050, 0.440, "DO NOT PAY", WHITE, ACCENT, ACCENT, size=14)
-    txt(s, MX + 2.540, Y_TOP + 0.160, 7.100, 0.380, "Launched Global (NASSCOM claim)", size=22, color=INK, bold=True, valign=MSO_ANCHOR.MIDDLE)
-    txt(s, MX + 2.540, Y_TOP + 0.560, 7.100, 0.320, "From: 2026cs1457@svce.ac.in  ·  forms.gle/6G2TEACHuSfSo5XF7", size=14, color=BODY, valign=MSO_ANCHOR.MIDDLE)
-    txt(s, MX + CW - 2.280, Y_TOP, 2.000, vh6, "85 / 100", size=34, color=ACCENT, bold=True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0)
+    txt(s, MX + 2.540, Y_TOP + 0.100, 7.000, 0.460, "Launched Global (NASSCOM claim)", size=22, color=INK, bold=True, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.05)
+    txt(s, MX + 2.540, Y_TOP + 0.580, 7.000, 0.340, "From: 2026cs1457@svce.ac.in  ·  forms.gle/6G2TEACHuSfSo5XF7", size=14, color=BODY, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.05)
+    txt(s, MX + CW - 2.380, Y_TOP, 2.100, vh6, "85 / 100", size=34, color=ACCENT, bold=True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0)
 
     # Breakdown table
     add_table(
@@ -485,35 +503,35 @@ def build_deck() -> Path:
     # Left: Flagged student roll
     rect(s, lx7, Y_TOP, lw7, CH, fill_color=ACCENT_BG, border_color=ACCENT_BD, border_pt=1.5, rounded=True)
     rect(s, lx7, Y_TOP, lw7, 0.070, fill_color=ACCENT)
-    pill(s, lx7 + 0.300, Y_TOP + 0.320, 1.800, 0.380, "FLAG  (+20)", WHITE, ACCENT, ACCENT, size=12)
-    txt(s, lx7 + 0.300, Y_TOP + 0.940, lw7 - 0.600, 0.440, "2026cs1457@svce.ac.in", size=24, color=INK, bold=True)
-    rect(s, lx7 + 0.300, Y_TOP + 1.540, lw7 - 0.600, 0.015, fill_color=ACCENT_BD)
+    pill(s, lx7 + 0.300, Y_TOP + 0.300, 1.800, 0.380, "FLAG  (+20)", WHITE, ACCENT, ACCENT, size=12)
+    txt(s, lx7 + 0.300, Y_TOP + 0.880, lw7 - 0.600, 0.520, "2026cs1457@svce.ac.in", size=24, color=INK, bold=True, line_spacing=1.08)
+    rect(s, lx7 + 0.300, Y_TOP + 1.500, lw7 - 0.600, 0.015, fill_color=ACCENT_BD)
     txt(
-        s, lx7 + 0.300, Y_TOP + 1.820, lw7 - 0.600, 2.940,
-        "• Matches student roll-number pattern\n"
-        "  (year + department + roll digits).\n\n"
-        "• Not an official Placement Cell or\n"
-        "  corporate HR account.\n\n"
+        s, lx7 + 0.300, Y_TOP + 1.760, lw7 - 0.600, 3.060,
+        "• Student roll-number pattern\n"
+        "  (year + dept + roll digits).\n\n"
+        "• Not an official Placement Cell\n"
+        "  or corporate HR account.\n\n"
         "• Flags forwarded promos before\n"
-        "  students submit personal details.",
-        size=19, color=BODY, line_spacing=1.32,
+        "  students share personal data.",
+        size=18, color=BODY, line_spacing=1.24, para_gap_pt=16.0,
     )
 
     # Right: Official placement PASS
     rect(s, rx7, Y_TOP, rw7, CH, fill_color=PASS_BG, border_color=PASS_BD, border_pt=1.5, rounded=True)
     rect(s, rx7, Y_TOP, rw7, 0.070, fill_color=PASS_FG)
-    pill(s, rx7 + 0.300, Y_TOP + 0.320, 1.800, 0.380, "PASS  (0)", WHITE, PASS_FG, PASS_FG, size=12)
-    txt(s, rx7 + 0.300, Y_TOP + 0.940, rw7 - 0.600, 0.440, "placement@svce.ac.in", size=24, color=INK, bold=True)
-    rect(s, rx7 + 0.300, Y_TOP + 1.540, rw7 - 0.600, 0.015, fill_color=PASS_BD)
+    pill(s, rx7 + 0.300, Y_TOP + 0.300, 1.800, 0.380, "PASS  (0)", WHITE, PASS_FG, PASS_FG, size=12)
+    txt(s, rx7 + 0.300, Y_TOP + 0.880, rw7 - 0.600, 0.520, "placement@svce.ac.in", size=24, color=INK, bold=True, line_spacing=1.08)
+    rect(s, rx7 + 0.300, Y_TOP + 1.500, rw7 - 0.600, 0.015, fill_color=PASS_BD)
     txt(
-        s, rx7 + 0.300, Y_TOP + 1.820, rw7 - 0.600, 2.940,
-        "• Official role-based college address\n"
+        s, rx7 + 0.300, Y_TOP + 1.760, rw7 - 0.600, 3.060,
+        "• Role-based college address\n"
         "  on a verified .ac.in domain.\n\n"
-        "• Check 2 stays PASS with 0 penalty\n"
-        "  when no fee or short link appears.\n\n"
-        "• Avoids false alarms on genuine\n"
+        "• Check 2 stays PASS (0 pts)\n"
+        "  with no fee or short link.\n\n"
+        "• Avoids false alarms on real\n"
         "  Training & Placement notices.",
-        size=19, color=BODY, line_spacing=1.32,
+        size=18, color=BODY, line_spacing=1.24, para_gap_pt=16.0,
     )
     notes(
         s,
@@ -527,33 +545,33 @@ def build_deck() -> Path:
     s = prs.slides.add_slide(blank)
     chrome(s, 8, "System Architecture")
     a_cols = cols(3, 0.320)
-    a_h = 3.300
+    a_h = 3.400
     a_cards = [
-        ("FRONTEND", "index.html", "Single offline-capable file.\n\nResponsive 360–1920px.\n\nIndependent dual-pane scroll."),
-        ("BACKEND", "holdline.py --serve", "Python stdlib HTTP server.\n\nZero pip dependencies.\n\nParallel DNS, RDAP & RSS."),
-        ("MEMORY & PRIVACY", "SHA-256 Only", "Hashed UPI, phone & domain.\n\nZero raw student PII saved.\n\nSession storage fallback."),
+        ("FRONTEND", "index.html", "Single offline-capable file.\n\nResponsive 360–1920px.\n\nDual-pane desktop scroll."),
+        ("BACKEND", "holdline.py --serve", "Python stdlib HTTP server.\n\nZero pip packages.\n\nParallel DNS, RDAP & RSS."),
+        ("MEMORY & PRIVACY", "SHA-256 Only", "Hashed UPI & domain only.\n\nZero raw student PII saved.\n\nSession storage fallback."),
     ]
     for i, ((ax, aw), (ak, at, ab)) in enumerate(zip(a_cols, a_cards)):
         rect(s, ax, Y_TOP, aw, a_h, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
         rect(s, ax, Y_TOP, aw, 0.070, fill_color=ACCENT if i == 1 else INK)
-        txt(s, ax + 0.280, Y_TOP + 0.240, aw - 0.560, 0.260, ak, size=12, color=ACCENT if i == 1 else MUTED, bold=True)
-        txt(s, ax + 0.280, Y_TOP + 0.560, aw - 0.560, 0.420, at, size=22, color=INK, bold=True)
+        txt(s, ax + 0.280, Y_TOP + 0.220, aw - 0.560, 0.260, ak, size=12, color=ACCENT if i == 1 else MUTED, bold=True, line_spacing=1.05)
+        txt(s, ax + 0.280, Y_TOP + 0.540, aw - 0.560, 0.480, at, size=22, color=INK, bold=True, line_spacing=1.08)
         rect(s, ax + 0.280, Y_TOP + 1.080, aw - 0.560, 0.015, fill_color=BORDER)
-        txt(s, ax + 0.280, Y_TOP + 1.280, aw - 0.560, 1.800, ab, size=18, color=BODY, line_spacing=1.24)
+        txt(s, ax + 0.280, Y_TOP + 1.260, aw - 0.560, 1.980, ab, size=18, color=BODY, line_spacing=1.20, para_gap_pt=10.0)
     # Deployment bar aligned to Y_BOT
-    db_y = Y_TOP + a_h + 0.300
-    db_h = Y_BOT - db_y  # 1.520
+    db_y = Y_TOP + a_h + 0.280
+    db_h = Y_BOT - db_y  # 1.440
     rect(s, MX, db_y, CW, db_h, fill_color=INK, rounded=True)
     txt(
-        s, MX + 0.400, db_y + 0.280, CW - 0.800, 0.340,
+        s, MX + 0.400, db_y + 0.240, CW - 0.800, 0.340,
         "SINGLE-SERVICE FREE DEPLOYMENT  (RENDER BLUEPRINT: render.yaml)",
-        size=13, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
+        size=13, color=WHITE, bold=True, align=PP_ALIGN.CENTER, line_spacing=1.05,
     )
     txt(
-        s, MX + 0.400, db_y + 0.700, CW - 0.800, 0.580,
-        "Binds 0.0.0.0:$PORT  ·  Health check: /api/health  ·  Same-origin API: /api/cross-verify\n"
+        s, MX + 0.400, db_y + 0.640, CW - 0.800, 0.680,
+        "Binds 0.0.0.0:$PORT  ·  Health check: /api/health  ·  API: /api/cross-verify\n"
         "Zero paid APIs  ·  Zero API keys  ·  Works standalone offline via file://",
-        size=16, color=RGBColor(0xE2, 0xE8, 0xF0), align=PP_ALIGN.CENTER, line_spacing=1.30,
+        size=16, color=RGBColor(0xE2, 0xE8, 0xF0), align=PP_ALIGN.CENTER, line_spacing=1.24,
     )
     notes(
         s,
@@ -569,23 +587,23 @@ def build_deck() -> Path:
     k9 = cols(4, 0.260)
     kh9 = 1.720
     kpis9 = [
-        ("42 / 42", "UNIT TESTS PASSING", "Rules, parity, SVCE & Round-6.\nLaunched Global & mocks."),
-        ("24 / 24", "SYNTHETIC EVAL", "8 scam · 8 borderline · 8 legit.\nLabelled synthetic only."),
-        ("13.6 s", "LIVE CROSS-VERIFY", "Parallel free public sources.\n20s hard deadline."),
+        ("42 / 42", "UNIT TESTS PASSING", "Rules, parity & SVCE.\nLaunched Global & mocks."),
+        ("24 / 24", "SYNTHETIC EVAL", "8 scam · 8 border · 8 legit.\nLabelled synthetic only."),
+        ("13.6 s", "LIVE CROSS-VERIFY", "Parallel public sources.\n20s hard deadline."),
         ("0", "HORIZONTAL OVERFLOW", "Verified at 360–1920px\nin Microsoft Edge."),
     ]
     for i, ((kx, kw), (kv, kl, ks)) in enumerate(zip(k9, kpis9)):
         rect(s, kx, Y_TOP, kw, kh9, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
         rect(s, kx, Y_TOP, kw, 0.065, fill_color=ACCENT if i == 0 else INK)
-        txt(s, kx + 0.220, Y_TOP + 0.240, kw - 0.440, 0.620, kv, size=36, color=ACCENT if i == 0 else INK, bold=True, line_spacing=1.0)
-        txt(s, kx + 0.220, Y_TOP + 0.920, kw - 0.440, 0.240, kl, size=12, color=INK, bold=True)
-        txt(s, kx + 0.220, Y_TOP + 1.180, kw - 0.440, 0.440, ks, size=12, color=MUTED, line_spacing=1.18)
+        txt(s, kx + 0.220, Y_TOP + 0.200, kw - 0.440, 0.660, kv, size=34, color=ACCENT if i == 0 else INK, bold=True, line_spacing=1.05)
+        txt(s, kx + 0.220, Y_TOP + 0.900, kw - 0.440, 0.260, kl, size=12, color=INK, bold=True, line_spacing=1.05)
+        txt(s, kx + 0.220, Y_TOP + 1.180, kw - 0.440, 0.460, ks, size=12, color=MUTED, line_spacing=1.20)
 
-    ty9 = Y_TOP + kh9 + 0.340
-    th9 = Y_BOT - ty9  # 3.060
-    txt(s, MX, ty9, CW, 0.340, "Synthetic Evaluation Confusion Matrix (eval_cases.json — NOT real-world field proof)", size=16, color=INK, bold=True)
+    ty9 = Y_TOP + kh9 + 0.320
+    th9 = Y_BOT - ty9  # 3.080
+    txt(s, MX, ty9, CW, 0.380, "Synthetic Evaluation Confusion Matrix (eval_cases.json — NOT real-world field proof)", size=16, color=INK, bold=True, line_spacing=1.08)
     add_table(
-        s, MX, ty9 + 0.440, CW, th9 - 0.440,
+        s, MX, ty9 + 0.460, CW, th9 - 0.460,
         ["Expected \\ Predicted", "DO NOT PAY", "VERIFY FIRST", "LOOKS SAFE"],
         [
             ["DO NOT PAY (8 synthetic)", "8", "0", "0"],
@@ -617,19 +635,19 @@ def build_deck() -> Path:
     for i, ((lx, lw), (ln, lt, lb)) in enumerate(zip(l10_cols, limits)):
         rect(s, lx, Y_TOP, lw, lim_h, fill_color=ACCENT_BG, border_color=ACCENT_BD, border_pt=1.2, rounded=True)
         rect(s, lx, Y_TOP, lw, 0.070, fill_color=ACCENT)
-        txt(s, lx + 0.280, Y_TOP + 0.240, 1.000, 0.380, ln, size=22, color=ACCENT, bold=True)
-        txt(s, lx + 0.280, Y_TOP + 0.700, lw - 0.560, 0.780, lt, size=21, color=INK, bold=True, line_spacing=1.18)
+        txt(s, lx + 0.280, Y_TOP + 0.220, 1.000, 0.440, ln, size=22, color=ACCENT, bold=True, line_spacing=1.05)
+        txt(s, lx + 0.280, Y_TOP + 0.680, lw - 0.560, 0.840, lt, size=20, color=INK, bold=True, line_spacing=1.18)
         rect(s, lx + 0.280, Y_TOP + 1.560, lw - 0.560, 0.015, fill_color=ACCENT_BD)
-        txt(s, lx + 0.280, Y_TOP + 1.760, lw - 0.560, 1.620, lb, size=18, color=BODY, line_spacing=1.24)
+        txt(s, lx + 0.280, Y_TOP + 1.760, lw - 0.560, 1.620, lb, size=18, color=BODY, line_spacing=1.22, para_gap_pt=14.0)
     # Bottom disclaimer bar
     d10_y = Y_TOP + lim_h + 0.300
     d10_h = Y_BOT - d10_y  # 1.220
     rect(s, MX, d10_y, CW, d10_h, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
     txt(
         s, MX + 0.360, d10_y, CW - 0.720, d10_h,
-        "Additional limits: public web sources may return 403 / 429 / CAPTCHA; offline OCR is not bundled.\n"
-        "HOLDLINE is a student safety aid — always confirm offers with your college Placement Cell.",
-        size=18, color=INK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.32,
+        "Public web sources may return 403 / 429 / CAPTCHA; offline OCR is not bundled.\n"
+        "HOLDLINE is a student safety aid — always confirm offers with your Placement Cell.",
+        size=17, color=INK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.24,
     )
     notes(
         s,
@@ -648,24 +666,24 @@ def build_deck() -> Path:
     # Live URL Card
     rect(s, lx11, Y_TOP + 0.160, lw11, card_h11, fill_color=ACCENT_BG, border_color=ACCENT, border_pt=1.5, rounded=True)
     pill(s, lx11 + 0.320, Y_TOP + 0.480, 1.900, 0.380, "LIVE WEB APP", WHITE, ACCENT, ACCENT, size=12)
-    txt(s, lx11 + 0.320, Y_TOP + 1.100, lw11 - 0.640, 0.460, "HOLDLINE on Render", size=24, color=INK, bold=True)
+    txt(s, lx11 + 0.320, Y_TOP + 1.060, lw11 - 0.640, 0.520, "HOLDLINE on Render", size=24, color=INK, bold=True, line_spacing=1.08)
     txt(
         s, lx11 + 0.320, Y_TOP + 1.660, lw11 - 0.640, 0.900,
         "https://holdline-offershield.onrender.com",
-        size=18, color=ACCENT, bold=True, line_spacing=1.25,
+        size=18, color=ACCENT, bold=True, line_spacing=1.24,
     )
-    txt(s, lx11 + 0.320, Y_TOP + 2.660, lw11 - 0.640, 0.400, "Free tier — allow a few seconds on first wake.", size=14, color=MUTED)
+    txt(s, lx11 + 0.320, Y_TOP + 2.660, lw11 - 0.640, 0.400, "Free tier — allow a few seconds on first wake.", size=14, color=MUTED, line_spacing=1.10)
 
     # GitHub URL Card
     rect(s, rx11, Y_TOP + 0.160, rw11, card_h11, fill_color=SURFACE, border_color=BORDER, border_pt=1.5, rounded=True)
     pill(s, rx11 + 0.320, Y_TOP + 0.480, 1.900, 0.380, "SOURCE CODE", WHITE, INK, INK, size=12)
-    txt(s, rx11 + 0.320, Y_TOP + 1.100, rw11 - 0.640, 0.460, "GitHub Repository", size=24, color=INK, bold=True)
+    txt(s, rx11 + 0.320, Y_TOP + 1.060, rw11 - 0.640, 0.520, "GitHub Repository", size=24, color=INK, bold=True, line_spacing=1.08)
     txt(
         s, rx11 + 0.320, Y_TOP + 1.660, rw11 - 0.640, 0.900,
         "https://github.com/Jitesh-bash/\nholdline-offershield",
-        size=20, color=INK, bold=True, line_spacing=1.25,
+        size=19, color=INK, bold=True, line_spacing=1.22,
     )
-    txt(s, rx11 + 0.320, Y_TOP + 2.660, rw11 - 0.640, 0.400, "42 tests · render.yaml · demo PDF & screenshot.", size=14, color=MUTED)
+    txt(s, rx11 + 0.320, Y_TOP + 2.660, rw11 - 0.640, 0.400, "42 tests · render.yaml · demo PDF & screenshot.", size=14, color=MUTED, line_spacing=1.10)
 
     # Run locally bar aligned to Y_BOT
     rl_y = Y_TOP + 0.160 + card_h11 + 0.360
@@ -694,18 +712,18 @@ def build_deck() -> Path:
     for i, ((nx, nw), (np, nt, nb)) in enumerate(zip(c12, next_items)):
         rect(s, nx, Y_TOP, nw, nh12, fill_color=SURFACE, border_color=BORDER, border_pt=1.0, rounded=True)
         rect(s, nx, Y_TOP, nw, 0.070, fill_color=ACCENT if i == 0 else INK)
-        txt(s, nx + 0.280, Y_TOP + 0.240, nw - 0.560, 0.260, np, size=12, color=ACCENT if i == 0 else MUTED, bold=True)
-        txt(s, nx + 0.280, Y_TOP + 0.560, nw - 0.560, 0.420, nt, size=22, color=INK, bold=True)
+        txt(s, nx + 0.280, Y_TOP + 0.220, nw - 0.560, 0.260, np, size=12, color=ACCENT if i == 0 else MUTED, bold=True, line_spacing=1.05)
+        txt(s, nx + 0.280, Y_TOP + 0.540, nw - 0.560, 0.480, nt, size=22, color=INK, bold=True, line_spacing=1.08)
         rect(s, nx + 0.280, Y_TOP + 1.080, nw - 0.560, 0.015, fill_color=BORDER)
-        txt(s, nx + 0.280, Y_TOP + 1.300, nw - 0.560, 1.720, nb, size=18, color=BODY, line_spacing=1.24)
+        txt(s, nx + 0.280, Y_TOP + 1.300, nw - 0.560, 1.720, nb, size=18, color=BODY, line_spacing=1.22, para_gap_pt=14.0)
     # Closing banner aligned to Y_BOT
     cb_y = Y_TOP + nh12 + 0.320
     cb_h = Y_BOT - cb_y  # 1.540
     rect(s, MX, cb_y, CW, cb_h, fill_color=INK, rounded=True)
     txt(
-        s, MX + 0.360, cb_y + 0.300, CW - 0.720, 0.520,
+        s, MX + 0.360, cb_y + 0.260, CW - 0.720, 0.580,
         "Hold the line. Do not pay for a job.",
-        size=30, color=WHITE, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0,
+        size=30, color=WHITE, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.05,
     )
     txt(
         s, MX + 0.360, cb_y + 0.900, CW - 0.720, 0.360,
@@ -797,7 +815,44 @@ def verify_pptx(pptx_path: Path) -> None:
         assert not tamil_re.search(nt), f"Slide {idx} notes contain Tamil!"
         notes_ok += 1
 
-    print(f"AUDIT PASS: slides={len(prs.slides)}, notes={notes_ok}/{TOTAL_SLIDES}, min_font={min_font_seen:.1f}pt, title_pos={ref_title}, footer_l={ref_footer_l}, footer_r={ref_footer_r}")
+    # Strict real-viewer overflow check (handles both exact Pt spcPts AND fallback 12% wider fonts)
+    _probe = ImageDraw.Draw(Image.new("RGB", (64, 64)))
+    overflow_errors: list[str] = []
+    for idx, slide in enumerate(prs.slides, start=1):
+        for sh in slide.shapes:
+            if not sh.has_text_frame or not sh.text_frame.text.strip():
+                continue
+            w_in = sh.width / emu_in
+            h_in = sh.height / emu_in
+            tf = sh.text_frame
+            # Leave 12% width safety margin for Google Slides / LibreOffice font substitution
+            avail_w_px = w_in * 72.0 * 2.0 * 0.88
+            tot_pt = 0.0
+            for p in tf.paragraphs:
+                run = p.runs[0] if p.runs else None
+                pt = run.font.size.pt if (run and run.font.size) else 18.0
+                f = _get_font(int(pt * 2), bold=bool(run and run.font.bold), italic=bool(run and run.font.italic))
+                wrapped = _wrap(_probe, p.text, f, int(max(10, avail_w_px)))
+                ls = p.line_spacing
+                if hasattr(ls, "pt") and ls.pt is not None:
+                    line_h = float(ls.pt)
+                elif isinstance(ls, (int, float)):
+                    # Float multiplier inflates Segoe UI by natural 1.34x box height in PowerPoint!
+                    line_h = pt * 1.34 * float(ls)
+                else:
+                    line_h = pt * 1.34
+                sa = float(p.space_after.pt) if (p.space_after is not None and hasattr(p.space_after, "pt")) else 0.0
+                sb = float(p.space_before.pt) if (p.space_before is not None and hasattr(p.space_before, "pt")) else 0.0
+                tot_pt += sb + len(wrapped) * line_h + sa
+            tot_in = tot_pt / 72.0
+            if tot_in > h_in + 0.03:
+                overflow_errors.append(
+                    f"S{idx:02d} box_h={h_in:.2f}in < real_h={tot_in:.2f}in (+{tot_in-h_in:.2f}in): {tf.text.strip()[:48]!r}"
+                )
+    if overflow_errors:
+        raise AssertionError("REAL OVERFLOW AUDIT FAILED:\n  " + "\n  ".join(overflow_errors))
+
+    print(f"AUDIT PASS: slides={len(prs.slides)}, notes={notes_ok}/{TOTAL_SLIDES}, min_font={min_font_seen:.1f}pt, overflows=0, title_pos={ref_title}, footer_l={ref_footer_l}, footer_r={ref_footer_r}")
     print(f"PPTX_SIZE={pptx_path.stat().st_size}")
 
 
@@ -940,11 +995,19 @@ def render_previews(pptx_path: Path, out_dir: Path, sheet_path: Path, img_w: int
                     fpx = int(pt * emu_per_pt * sy)
                     font = _get_font(fpx, bold=bool(run and run.font.bold), italic=bool(run and run.font.italic))
                     fg = _rgb(run.font.color) if run else (15, 23, 42)
-                    ls = float(p.line_spacing or 1.24)
-                    lh = max(10, int(fpx * ls))
+                    ls = p.line_spacing
+                    if hasattr(ls, "pt") and ls.pt is not None:
+                        lh = max(10, int(float(ls.pt) * emu_per_pt * sy))
+                    elif isinstance(ls, (int, float)):
+                        lh = max(10, int(fpx * 1.34 * float(ls)))
+                    else:
+                        lh = max(10, int(fpx * 1.34))
+                    sa_px = int(float(p.space_after.pt) * emu_per_pt * sy) if (p.space_after is not None and hasattr(p.space_after, "pt")) else 0
                     align = p.alignment or PP_ALIGN.LEFT
-                    for wl in _wrap(draw, p.text, font, avail_w):
-                        rendered.append((wl, font, fg, align, lh))
+                    wlines = _wrap(draw, p.text, font, avail_w)
+                    for wi, wl in enumerate(wlines):
+                        extra = sa_px if wi == len(wlines) - 1 else 0
+                        rendered.append((wl, font, fg, align, lh + extra))
                 total_h = sum(r[4] for r in rendered)
                 ty = (y1 + max(0, (h_px - total_h) // 2)) if tf.vertical_anchor == MSO_ANCHOR.MIDDLE else ((y2 - total_h - mt) if tf.vertical_anchor == MSO_ANCHOR.BOTTOM else y1 + mt)
                 for wl, font, fg, align, lh in rendered:
