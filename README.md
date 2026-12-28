@@ -1,153 +1,219 @@
-# HOLDLINE — Hold the line. Do not pay for a job.
+<div align="center">
 
-**AgentVerse 2026 · Education Domain**
+# HOLDLINE
 
-HOLDLINE is an offline internship and placement-offer verification agent for students, powered by **OfferShield** rule-first checks.
+**Hold the line. Do not pay for a job.**
 
-Students receive fake internship or job messages on WhatsApp, email, or PDF offer letters asking for a "registration fee", "training fee", "starter pack value", or "laptop security deposit". HOLDLINE inspects pasted messages, attached PDFs, and UPI QR screenshots **100% locally offline**, quotes exact evidence in a **Source-Link Evidence & Score Math Table (`+/-`)**, explains why each point was added, and produces copy-ready action drafts with a **10-minute HOLD cooling-off timer**.
+An autonomous internship & placement-offer verification agent for students — powered by the rule-first **OfferShield** engine, live free-source cross-verification, and privacy-first **Campus Shield** fingerprint memory.
 
----
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-holdline--offershield.onrender.com-B91C1C?style=for-the-badge)](https://holdline-offershield.onrender.com)
+[![AgentVerse 2026](https://img.shields.io/badge/AgentVerse%202026-Education%20Domain-0F172A?style=for-the-badge)](#agentverse-2026-context)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-41%2F41%20Passing-166534?style=for-the-badge)](#testing--verification)
+[![Synthetic Eval](https://img.shields.io/badge/Synthetic%20Eval-24%2F24-166534?style=for-the-badge)](#testing--verification)
+[![Zero Paid APIs](https://img.shields.io/badge/Paid%20APIs-Zero%20%7C%20Stdlib%20Only-334155?style=for-the-badge)](#tech-stack--privacy)
 
-## Key Features
+[Live App](https://holdline-offershield.onrender.com) · [Features](#features) · [Screenshots](#screenshots) · [How It Works](#how-it-works) · [Run Locally](#run-locally) · [Presentation Deck](HOLDLINE_AgentVerse2026.pptx)
 
-- **100% Offline & Private**: Python standard library CLI (`holdline.py`) + single-file white editorial web app (`index.html`). Zero paid APIs, zero external fonts/CDNs. Your offer text, PDFs, and screenshots never leave your laptop.
-- **Prominent Photo / Screenshot / PDF Attach UI**: Clear drag-and-drop and click-to-attach workflow supporting screenshots (`PNG, JPG, WebP`) for UPI QR checks plus **local offline PDF offer letter text extraction** (`zlib` / `DecompressionStream`) and **cross-document inconsistency detection** (flags hidden PDF fees, domain switches, company mismatches, stipend contradictions, and date conflicts — with an honest fallback for scanned image-only PDFs).
-- **Centerpiece Source-Link Evidence & Recomputable Score Math (`+/-`)**: Every point (`+N` or `-N`) is tied directly to quoted evidence and its rule/online source link (`AICTE`, `dns.google`, `rdap.org`, official `/careers`, `Wikipedia`), with a visible addition equation summing strictly to the final Risk Score (`0–100`).
-- **9 OfferShield Rules + Safety-Net Context Layer**: Catches disguised payment verbs (`nudge 1.5k`, `top up wallet`, `wire`, `vendor pay`, Tanglish/Hindi demands), spoofs, urgency timers, unrealistic stipends (with Tier-1 company & reimbursement guards), WhatsApp/Telegram channels, OTP/screen-share/APK traps, and direct no-interview selection. Unfamiliar payment phrasing is floored at `VERIFY FIRST` (`35+`), never `LOOKS SAFE`.
-- **Campus Shield Breakthroughs & Top 3 Interventions**:
-  - **6-Step Live Investigation Trace**: `Extract -> Safety Net -> Cross-Verify -> Skeptic -> Fingerprint -> Verdict`.
-  - **Skeptic Counter-Check**: Tests benign explanations (`early Gmail startup with ₹0 fee`, `salary bank IFSC`) before accusing.
-  - **Privacy-Safe Scammer Fingerprint Memory**: Stores **SHA-256 hashes only** (never raw phone/UPI/email/text) in `campus_fingerprints.json` / `localStorage`, learning strictly from confirmed `DO NOT PAY` verdicts to catch repeat scammers under rewritten text.
-  - **HOLD 10-Minute Cooling-Off Screen**: Opens automatically on `DO NOT PAY` with a live `10:00` pause countdown, checklist, and Family/Placement alerts.
-  - **Verify-by-Email (Draft Only)**: Uses an official HR email ONLY if observed live on a real corporate `/careers` page; otherwise keeps explicit `[bracket]` placeholders and never guesses or auto-sends.
-  - **One-Tap Protect Class (English Only)**: **English DO-NOT-PAY Warning Card**, **Placement-Cell Alert Draft**, and **1930 / cybercrime.gov.in Complaint Draft** using `[bracket]` placeholders only (no personal data invented).
+</div>
 
 ---
 
-## Exact Run Commands
+## The Problem
 
-Run all commands inside this folder (`agentverse-offershield`):
+Students regularly receive fake internship and placement offers over WhatsApp, Telegram, and email that:
 
-### 1. Interactive Command-Prompt Mode
-```powershell
-python holdline.py
-```
+- **Impersonate trusted brands** using lookalike domains (e.g., `hr@infosys-careers-hub.xyz`),
+- **Disguise illegal fees** as *"refundable registration deposits"*, *"processing amounts"*, *"laptop kit value"*, or Hinglish/Tanglish payment-app asks (*"Paytm karo"*),
+- **Trigger urgency panic** (*"within 2 hours"*, *"final chance"*, *"seats forfeited"*),
+- **Harvest OTPs, Aadhaar, bank details, or remote access** before any real interview takes place.
 
-### 2. Run Built-in Synthetic Presets
-```powershell
-python holdline.py --preset scam
-python holdline.py --preset borderline
-python holdline.py --preset legit
-```
+> **AICTE Rule:** Legitimate internships must **not** charge students any registration, training, or security fee.
 
-### 3. Check a Saved Text File or PDF Offer Letter
-```powershell
-python holdline.py --file offer.txt
-python holdline.py --file demo_scam_offer.pdf
-python holdline.py --file whatsapp_msg.txt --pdf demo_scam_offer.pdf
-```
-
-### 4. Run Evaluation Suite (`eval_cases.json` -> `eval_results.md`)
-```powershell
-python holdline.py --eval
-```
-
-### 5. Run Automated Unit Tests
-```powershell
-python -m unittest -v test_holdline.py
-```
-
-### 6. Open the Offline Web Demo
-Double-click `index.html` (or open it in Chrome/Edge/Firefox). No server or internet connection is required.
-
-### 7. Optional Detective Cross-Verify, QR Check & Campus Shield Commands
-```powershell
-python holdline.py --file offer.txt --cross-verify
-python holdline.py --file demo_whatsapp_scam.png --qr-payload "upi://pay?pa=ramesh.kumar99@okaxis&pn=Ramesh%20Kumar&am=1499"
-python holdline.py --serve
-python holdline.py --clear-fingerprints
-```
-Open `http://127.0.0.1:8765/` when using `--serve` so the web UI can route **Cross-verify online** through the unrestricted Python stdlib backend.
-
-## Campus Shield & Top-3 Features
-
-- **Screenshot + UPI QR Payee Check (`demo_whatsapp_scam.png` sample included)**: Upload a WhatsApp screenshot or PDF in `index.html` using the prominent **Attach Photo / Screenshot / PDF** dropzone. Browser QR decoding uses native `BarcodeDetector` when supported; because offline OCR/QR libraries require heavy external CDN/WASM assets, HOLDLINE uses an honest fallback (lets you paste the screenshot's visible text + UPI QR payload link). Claims like `Zoho Corporation` paired with personal UPI payees (`Ramesh Kumar`) trigger an immediate `DO NOT PAY` QR mismatch flag.
-- **Local PDF Offer Reader & Inconsistency Detector (`demo_scam_offer.pdf` sample included)**: Extracts readable digital text locally offline (`zlib` in Python, native `DecompressionStream` in `index.html`) without uploading files. When paired with a WhatsApp/email message, HOLDLINE flags hidden PDF fees (`+30`), lookalike/mismatched domains (`+25`), company contradictions (`+20`), stipend mismatches (`+15`), and date conflicts (`+10`). Scanned image-only or encrypted PDFs receive an honest fallback (`VERIFY FIRST`, never `LOOKS SAFE` and never fabricated OCR text).
-- **HOLD 10-Minute Cooling-Off Screen**: Any `DO NOT PAY` verdict opens a 10:00 countdown pause with an interactive 4-step safety checklist (`Do not pay`, `Call Placement Cell`, `Tell family/friend`, `Verify official email`) and one-tap **Family Alert** + **Placement-Cell Alert** + **English Warning Card** copy buttons.
-- **Verify-by-Email (Draft Only — Never Auto-Sent, Never Invented)**: When `python holdline.py --cross-verify` or `--serve` observes an official HR email on a real company's live `/careers` HTML, it populates the verification email draft (`DRAFT ONLY` — copied & sent manually by the student). If unavailable offline or due to browser CORS, the recipient stays an explicit `[bracket]` placeholder and is never guessed.
-- **Skeptic Counter-Check (`Try Prove Legit First`)**: Before finalizing an accusation, HOLDLINE tests benign explanations (early-stage startup webmail with zero fees, post-joining salary IFSC, completed interviews) and cleanly separates `REFUTED`, `CAUTION`, and `EXONERATED` outcomes.
-- **Privacy-Safe Scammer Fingerprint Memory**: Stores **SHA-256 hashes only** (`campus_fingerprints.json` in CLI / `localStorage` in browser — zero raw UPI IDs, phone numbers, emails, or offer text saved). Learns strictly from confirmed `DO NOT PAY` offers (never from `LOOKS SAFE` or mild `VERIFY FIRST` startups) and catches repeat fraudsters immediately even if they rewrite the entire message.
-- **One-Tap Protect Class & Live Agent Trace**: Prominent one-tap buttons copy the **English Warning Card** or **Placement-Cell Alert**, alongside the **6-step Live Investigation Trace** (`Extract -> Safety Net -> Cross-Verify -> Skeptic -> Fingerprint -> Verdict`) and the **Centerpiece Recomputable Score Math Table**.
+HOLDLINE catches these signals **before** a student pays or replies — quoting exact evidence from the message and showing every point in the score.
 
 ---
 
-## Cross-Verification Online & Browser CORS Limits
+## Screenshots
 
-HOLDLINE works **100% offline by default** (OfferShield 9-check rules + Safety Net). When network access is available, you can optionally run the Detective cross-verification layer (`Cross-verify online` button/auto-toggle in `index.html`, or `--cross-verify` / interactive option `6` / `--serve` in `holdline.py`):
+### Desktop Dashboard — `DO NOT PAY (100 / 100)` with Independent Dual-Pane Scrollers
+![HOLDLINE desktop dashboard showing DO NOT PAY verdict, 100/100 score, 10-minute HOLD cooling-off screen, and Campus Shield memory](docs/assets/dashboard-desktop.png)
 
-| Check | Standalone Browser (`index.html` via `file://`) | Python Backend (`holdline.py --cross-verify` or `--serve`) | Offline / Error Fallback |
-| --- | --- | --- | --- |
-| **9 OfferShield Rules + Safety Net** | Live locally (zero network) | Live locally (zero network) | Full offline engine active |
-| **DNS A / MX Existence** | Works live via Google Public DNS DoH (`Access-Control-Allow-Origin: *`) | Works live via `dns.google` DoH | Reports `UNVERIFIED` ("could not verify"), keeps `VERIFY FIRST` |
-| **Company Entity & Official Site** | Works live via Wikipedia/Wikidata MediaWiki API (`origin=*`) | Works live via Wikipedia/Wikidata API | Shows manual search links only (never fake evidence) |
-| **Domain Age (Public RDAP)** | Works for CORS-enabled registries (`.com`, `.org`, `.xyz`, etc.); redirecting TLDs blocked by browser CORS | Works live across all RDAP TLDs (`urllib` follows redirects server-side) | Reports `UNVERIFIED` + public RDAP link |
-| **Official Website `/careers` HTTP Check** | **Blocked by browser CORS** on corporate domains; shows direct link + CORS note | Checks `https://<domain>/careers` politely (honors 403/429 blocks; zero bypass) | Keeps offline verdict; never upgrades to `LOOKS SAFE` |
-| **Company + Role Search Evidence** | Clickable Google/DuckDuckGo/RDAP/AICTE search links (manual verify) | Clickable Google/DuckDuckGo/RDAP/AICTE search links | Same clickable links shown |
+<p align="center">
+  <img src="docs/assets/dashboard-legit.png" alt="HOLDLINE LOOKS SAFE 0/100 verdict on Zoho format offer" width="66%" />
+  &nbsp;&nbsp;
+  <img src="docs/assets/dashboard-mobile.png" alt="HOLDLINE responsive phone view at 390px" width="29%" />
+</p>
+
+<p align="center"><sub>Left: <code>LOOKS SAFE (0 / 100)</code> on a Zoho-format offer (real <code>zoho.com</code> domain) · Right: Responsive phone layout (<code>390 × 844</code>, zero horizontal scroll)</sub></p>
+
+### Presentation Deck — 12 Formal White Slides (`HOLDLINE_AgentVerse2026.pptx`)
+![Contact sheet of all 12 white formal HOLDLINE AgentVerse 2026 presentation slides](docs/assets/ppt-contact-sheet.png)
 
 ---
 
-## How to Talk to HOLDLINE in Command Prompt
+## Features
 
-When you run `python holdline.py`, you will see this menu:
+| Capability | What It Does |
+| :--- | :--- |
+| **9 Rule-First OfferShield Checks** | Flags fees/deposits/Hinglish & Tanglish asks, free-mail senders, lookalike domains & short links (`bit.ly`, `forms.gle`), urgency/forfeiture wording, inflated stipends, missing office/site, WhatsApp-only contact, OTP/KYC/remote asks, and no-interview selections. |
+| **Safety Net & Verb-Independent Backstop** | Unknown payment euphemisms never pass as `LOOKS SAFE` (minimum `VERIFY FIRST`). Any imperative request combining a credential noun (`code`/`digits`/`OTP`/`PIN`) with a recipient or message channel is caught even with invented/unseen verbs. |
+| **Live Free-Source Cross-Verification** | `python holdline.py --serve` reads Google Public DNS (DoH), Public RDAP domain age, Wikipedia/Wikidata, Bing RSS search (+ Google News RSS fallback for complaints), and official `/careers` HTML snippets — with UTC timestamps and strict multi-token matching. |
+| **Campus Shield Fingerprint Memory** | Stores **SHA-256 hashes only** (zero raw PII, phone numbers, UPI IDs, or text) of confirmed scam signals. Repeat scammers using brand-new wording trigger an instant `DO NOT PAY (95 / 100)` alert. Falls back cleanly to session-only memory when `file://` blocks `localStorage`. |
+| **Screenshot, UPI QR & PDF Checks** | Prominent attach button inspects local digital PDFs for hidden fees or domain/stipend mismatches and decodes UPI QR payloads to flag personal payee mismatches — with honest fallbacks for scanned PDFs or missing OCR. |
+| **Student Action Suite (English Only)** | Automatic **10-minute HOLD cooling-off screen** on `DO NOT PAY`, **Verify-by-Email draft** (uses only real HR emails found on official HTML, draft-only — never auto-sends), class warning card, placement-cell alert, and 1930 / `cybercrime.gov.in` draft with `[bracket]` placeholders. |
+| **Recomputable Evidence & Score Math** | Every check, quoted sentence, real source URL, and signed point (`+`/`−`) is displayed in one ledger. Headline, risk score, trace step `06`, detective status, and score math always agree. |
+| **Responsive Dual-Pane UI** | Independent left/right scrolling panes on desktop (`1024px–1920px+`) with zero scroll chaining; clean stacked layout on tablet and phone (`360px–768px`). |
+
+---
+
+## How It Works
 
 ```text
-Choose an option:
-  1 = Scam preset (synthetic)
-  2 = Borderline preset (synthetic)
-  3 = Legit preset (synthetic)
-  4 = Paste your own text (finish with END on its own line)
-  5 = Quit
-Enter choice (1-5):
+  [01] Paste / Attach        [02] Extract            [03] 9 Checks + Safety Net
+  Email, WhatsApp text,  ──► Company, role, domain, ─► Rule-first flags + quoted
+  screenshot, QR, or PDF     fee, stipend, deadline    evidence + code-sharing guard
+                                                               │
+                                                               ▼
+  [06] Verdict & Action      [05] Campus Memory      [04] Cross-Verify + Skeptic
+  One verdict, score math, ◄── SHA-256 hash check    ◄── DNS DoH, RDAP, Wikipedia,
+  HOLD timer & copy drafts   catches repeat scammers   Bing/News RSS & /careers HTML
 ```
 
-- Type `1`, `2`, or `3` and press **Enter** to test the built-in synthetic examples.
-- Type `4` and press **Enter** to paste your own WhatsApp message, email, or PDF offer text:
-  1. Paste all lines of the offer message into the command prompt.
-  2. On a brand-new line, type `END` (in capital letters) and press **Enter**.
-  3. HOLDLINE prints the full report and saves a `.txt` copy inside the `outputs/` folder.
-- Type `5` and press **Enter** to exit.
+---
+
+## Recomputable Score Math
+
+Risk runs from **`0` (Looks Safe)** to **`100` (High Danger)**. Below is the exact real output produced by `holdline.py` on the synthetic scam preset (`demo_cases.json`):
+
+| Status | Check / Rule | Evidence Summary (Synthetic Scam Preset) | Source | Points |
+| :---: | :--- | :--- | :--- | ---: |
+| `FLAG` | 1. Fee Asked (AICTE Rule) | *"refundable registration and laptop security deposit of Rs. 1,499/-"* | AICTE Rule | **+45** |
+| `FLAG` | 3. Lookalike Domain / Short Link | `infosys-careers-hub.xyz` (brand name inside unofficial `.xyz` domain) | Domain Check | **+30** |
+| `FLAG` | 4. Urgency Pressure | *"today only"*, *"within 2 hours"*, *"seats are filling fast"* | OfferShield | **+20** |
+| `FLAG` | 5. Unrealistic Stipend | *"Rs. 85,000/month"* (high for a typical fresher internship) | OfferShield | **+20** |
+| `FLAG` | 6. Missing Address / Website | No physical office address and no official website URL | OfferShield | **+15** |
+| `FLAG` | 7. WhatsApp / Telegram Contact | *"on WhatsApp only: +91-90000-00001"* | OfferShield | **+18** |
+| `FLAG` | 8. Aadhaar / Bank / OTP / Remote | *"send your payment screenshot, Aadhaar card copy, bank account..."* | 1930 Rule | **+45** |
+| `FLAG` | 9. Selected Without Interview | *"selected without any interview or online test"* | OfferShield | **+25** |
+| `CAP` | Maximum Risk Scale Cap | Raw additive total = `218`; normalized cleanly to max `100` | Scale Cap | **−118** |
+
+```text
+Formula:  +45 + 30 + 20 + 20 + 15 + 18 + 45 + 25 − 118  =  100 / 100   →   DO NOT PAY
+```
 
 ---
 
-## File List
+## Testing & Verification
 
-| File | Purpose |
-| --- | --- |
-| `holdline.py` | Main offline Python CLI & optional localhost backend (`--serve`, `--cross-verify`, `--pdf`, `--qr-payload`, `--eval`) |
-| `index.html` | Single-file offline white editorial web UI (`#FFFFFF` + `#DC2626` accent) with prominent Attach dropzone, Centerpiece Score Math Evidence Table, HOLD timer, Live Trace, and drafts |
-| `demo_cases.json` | The 3 synthetic preset offers (`scam`, `borderline`, `legit`) |
-| `demo_scam_offer.pdf` | Synthetic sample FlateDecode scam PDF fixture for local PDF extraction & inconsistency demos |
-| `demo_whatsapp_scam.png` | Synthetic sample WhatsApp scam screenshot with mismatched UPI QR fixture |
-| `eval_cases.json` | 24 synthetic labelled test cases covering scam, borderline, legit, and tricky edge cases |
-| `eval_results.md` | Generated evaluation report with real accuracy and confusion matrix from `python holdline.py --eval` |
-| `test_holdline.py` | Automated unit, CLI, PDF, Score Math, Safety-Net, Campus Shield, and adversarial regression tests (`unittest`, 32 test methods) |
-| `outputs/` | Folder where every analyzed report is saved as a `.txt` file |
-| `README.md` | Simple guide, commands, file list, and honest limits |
-| `DEMO_SCRIPT.md` | 30-second & 2-minute beginner presentation scripts + 5 judge Q&As |
-| `HOLDLINE_AgentVerse2026.pptx` | Formal white-background 12-slide presentation deck for AgentVerse 2026 (`#FFFFFF` + `#DC2626` accent) |
+All numbers below are from real runs in this workspace. Evaluation benchmarks are **synthetic** (not real-world field accuracy claims).
 
----
+| Check | Result | Notes |
+| :--- | :---: | :--- |
+| **Unit Tests (`test_holdline.py`)** | **`41 / 41`** | Covers fees, free-mail, lookalikes, urgency, WhatsApp, OTP/whisper/hum/sign/invented-verb backstop, SVCE multi-brand + `forms.gle`, Round-6 Hinglish & refundable fees, PDF/QR/HOLD, mocked backend states (200/404/timeout/NXDOMAIN), strict snippet matching, storage-denied Edge simulation, and Python ↔ HTML JS parity. |
+| **Synthetic Evaluation (`eval_cases.json`)** | **`24 / 24`** | Balanced synthetic benchmark: `8` `DO NOT PAY` · `8` `VERIFY FIRST` · `8` `LOOKS SAFE`. See [`eval_results.md`](eval_results.md). |
+| **Python ↔ HTML JS Parity** | **Verified** | Checked automatically via Node VM inside `test_holdline.py`. |
+| **Browser Verification** | **Edge & Chrome** | `0` JS runtime/console errors; responsive audit passed at `360`, `390`, `430`, `768`, `1024`, and `1920px` (`0` horizontal overflow). |
+| **Live Preset Verdicts** | **Verified** | Scam: `DO NOT PAY (100/100)` · Borderline: `VERIFY FIRST (20/100)` · Zoho Format (real domain): `LOOKS SAFE (0/100)`. |
 
-## Synthetic Evaluation & Adversarial Benchmarks
+### Honest Limits (Read Before Relying on Any Verdict)
 
-- **24-Case Synthetic Evaluation (`eval_cases.json` -> `eval_results.md`)**: **24 / 24 (100.00%)** across synthetic scam (`8`), borderline (`8`), and legit (`8`) offers, verified in both Python (`holdline.py`) and JS (`index.html`).
-- **Automated Regression Suite (`test_holdline.py`)**: **32 / 32 passing test methods** covering 5 adversarial break rounds (`49+46+51+58+56 = 260` synthetic cases), Safety-Net v1 Round 1 & Break Round 2 (`nudge 1.5k`, `escrow handle`, `authenticator`, Freshworks Rs 1L guard), Campus Shield Fingerprint Memory & Skeptic Check, Top-3 QR Mismatch + HOLD + Verify-by-Email, local PDF parsing & inconsistencies, and strict recomputable Score Math. All metrics are **synthetic test results**, with zero fabricated real-world claims.
+- **Synthetic benchmark only:** `24 / 24` measures our labelled synthetic test set — it does **not** claim 100% real-world accuracy.
+- **Partial catches happen on real-world mail:** For example, in our real-world test on a *Launched Global* email, HOLDLINE returned **`VERIFY FIRST (30 / 100)`** — a cautious partial catch, **not** an automatic `DO NOT PAY`. Always verify offers independently with your college Placement Cell.
+- **New scam wording can slip:** Creative phishing language or social-engineering calls outside pasted text may not trigger high-severity flags.
+- **Live web sources can fail or rate-limit:** On free-tier Render hosting (and depending on network conditions), external cross-verify requests can return HTTP `403`, `429`, CAPTCHA challenges, or timeouts. HOLDLINE never bypasses CAPTCHAs or invents evidence — unreachable checks stay honestly marked `UNVERIFIED`.
+- **Snippets do not prove sender identity:** A matching domain, careers page, or search result shows a company exists publicly; it does **not** verify who sent a specific email or WhatsApp message.
+- **Browser storage on `file://`:** Strict browsers (such as Microsoft Edge on `file://`) may deny `localStorage`; HOLDLINE safely falls back to session-only in-memory fingerprint storage.
+- **OCR / scanned PDFs:** No offline OCR engine is bundled; scanned image-only PDFs and screenshots require manual text paste (with honest fallback messaging).
 
 ---
 
-## Honest Limits (Please Read)
+## Run Locally
 
-- **Rule-based, not a guarantee**: HOLDLINE uses transparent rule-first checks, not magic or live company databases. It cannot look up private company records offline.
-- **Scammers evolve**: A clever scammer might buy a clean-looking domain, avoid obvious urgency words, or skip asking for a fee in the first message and ask later on a phone call.
-- **Genuine startups can look borderline**: Early-stage startups sometimes message from `@gmail.com` or lack a full street address while remote. That is why HOLDLINE marks them `VERIFY FIRST` instead of blindly calling them `DO NOT PAY` or `LOOKS SAFE`.
-- **Always verify offline with humans**: Check the company's real website via your own search, confirm with your **college Training & Placement Cell**, and remember the AICTE rule—**never pay money for an internship or share an OTP**.
+Requires **Python 3.10+** (standard library only — **zero `pip install` needed**).
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Jitesh-bash/holdline-offershield.git
+cd holdline-offershield
+
+# 2. Start the local web dashboard + live cross-verify backend
+python holdline.py --serve
+# Open http://127.0.0.1:8765/
+```
+
+**Other useful CLI commands:**
+
+```bash
+python holdline.py                          # Interactive CLI menu
+python holdline.py --preset scam            # Test synthetic scam preset
+python holdline.py --preset borderline      # Test synthetic borderline preset
+python holdline.py --preset legit           # Test Zoho-format legit preset
+python holdline.py --file offer.txt         # Check a saved offer or PDF
+python holdline.py --cross-verify --preset legit
+python holdline.py --eval                   # Run 24-case synthetic eval
+python holdline.py --clear-fingerprints     # Reset local SHA-256 scam memory
+python -m unittest -v test_holdline.py      # Run all 41 unit tests
+```
+
+> **Standalone Offline Mode:** You can also open `index.html` directly in a browser without starting Python. All 9 rules, Safety Net, PDF check, HOLD timer, and drafts work offline (full backend web reading requires `python holdline.py --serve`).
+
+---
+
+## Deploy on Render (Free Tier)
+
+This repository includes a ready-to-use [`render.yaml`](render.yaml) Blueprint (single free Python web service serving both frontend and backend):
+
+1. Open [dashboard.render.com](https://dashboard.render.com/) and connect `Jitesh-bash/holdline-offershield`.
+2. Choose **New → Web Service** (or **Blueprint** using `render.yaml`).
+3. Confirm settings:
+   - **Plan:** `Free`
+   - **Runtime:** `Python` (`3.11.9`)
+   - **Build Command:** *(empty — stdlib only)*
+   - **Start Command:** `python holdline.py --serve`
+   - **Health Check Path:** `/api/health`
+   - **Environment Variable:** `HOST=0.0.0.0` (`PORT` is injected automatically by Render)
+4. Click **Deploy**. Live instance: **https://holdline-offershield.onrender.com**
+
+---
+
+## Tech Stack & Privacy
+
+- **Backend:** Python standard library only (`http.server`, `urllib`, `xml.etree.ElementTree`, `hashlib`, `re`, `zlib`, `json`, `ssl`). Zero paid APIs, zero API keys, zero external Python packages.
+- **Frontend:** Single-file `index.html` (vanilla HTML/CSS/JS, zero external CDNs, zero web fonts, zero tracking scripts).
+- **Privacy:** Offer text is processed locally on your laptop (or on the single stateless instance you host). Campus Shield saves **SHA-256 digests only** — never raw emails, phone numbers, UPI IDs, or student details. Complaint drafts use `[bracket]` placeholders only.
+
+---
+
+## Project Structure
+
+```text
+holdline-offershield/
+├── holdline.py                   # OfferShield engine, CLI, PDF/QR helpers & HTTP backend
+├── index.html                    # Single-file responsive dashboard (standalone or served)
+├── render.yaml                   # Render free-tier single-service blueprint
+├── requirements.txt              # Documents zero third-party pip dependencies
+├── test_holdline.py              # 41 unit, parity, mocked-backend & regression tests
+├── demo_cases.json               # 3 labelled synthetic presets (scam / borderline / legit)
+├── eval_cases.json               # 24 labelled synthetic evaluation cases
+├── eval_results.md               # Generated evaluation output & confusion matrix
+├── DEMO_SCRIPT.md                # Beginner-friendly 2-minute demo script + judge Q&A
+├── HOLDLINE_AgentVerse2026.pptx  # 12-slide white formal deck with speaker notes
+├── demo_whatsapp_scam.png        # Synthetic demo screenshot for QR/attach testing
+├── demo_scam_offer.pdf           # Synthetic demo PDF for offer-letter audit testing
+└── docs/assets/                  # Curated README screenshots & slide contact sheet
+```
+
+---
+
+## AgentVerse 2026 Context
+
+- **Event:** AgentVerse 2026
+- **Domain:** Education (Student Safety & Career Protection)
+- **Author:** Jitesh (`Jitesh-bash`)
+- **Demo Guide:** See [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) for a concise 2-minute walkthrough and likely judge questions.
+
+<div align="center">
+
+*Rule-based student safety aid — not a guarantee. Always confirm internship offers with your college Training & Placement Cell.*
+
+</div>
